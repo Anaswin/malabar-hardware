@@ -23,6 +23,13 @@
 </head>
 
 <body class="site">
+{% if demo_mode %}
+<div class="demo-strip">
+    <i class="bi bi-broadcast"></i>
+    <span>Demo site. Sample data only, and anything you order or change resets when the site restarts.</span>
+</div>
+{% endif %}
+
 
     <header class="site-header">
         <div class="wrap">

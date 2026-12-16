@@ -928,6 +928,13 @@ def checkout(request):
         request.session['temp_billing_name'] = billing_name
         request.session['temp_billing_email'] = billing_email
 
+        if getattr(settings, 'DEMO_MODE', False):
+            # Hosted demo: there is no mailbox behind the site, so the code is
+            # shown on the verification page instead of being emailed.
+            request.session['demo_otp'] = otp
+            messages.success(request, "Demo code ready. It is shown on the next page.")
+            return redirect('verify_otp')
+
         send_mail(
             "Malabar Hardware Co. - OTP Verification",
             f"Your OTP is: {otp}",
@@ -1036,6 +1043,7 @@ def verify_otp(request):
             request.session['billing_email'] = request.session.get('temp_billing_email')
 
             request.session.pop('otp', None)
+            request.session.pop('demo_otp', None)
 
             messages.success(request, "Phone and address verified")
 

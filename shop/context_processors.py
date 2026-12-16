@@ -44,3 +44,15 @@ def session_context(request):
         'session_cart': request.session.get('cart', {}),
     }
 
+
+
+def demo_mode(request):
+    """Flags for the hosted demo: a visible notice and on-page verification codes."""
+    from django.conf import settings
+
+    if not getattr(settings, 'DEMO_MODE', False):
+        return {}
+    return {
+        'demo_mode': True,
+        'demo_otp': request.session.get('demo_otp'),
+    }

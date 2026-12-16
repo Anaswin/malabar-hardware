@@ -22,8 +22,8 @@ def env(name, default=''):
 SECRET_KEY = env('DJANGO_SECRET_KEY') or 'django-insecure-dev-only-key-change-me'
 
 # Robust Security for Local Development
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+DEBUG = env('DJANGO_DEBUG', 'True') == 'True'
+ALLOWED_HOSTS = [h.strip() for h in env('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
 
 # SESSION-ANCHORED CSRF (Ultimate reliability for local dev)
 CSRF_USE_SESSIONS = True
@@ -90,6 +90,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'shop.context_processors.cart_renderer',
                 'shop.context_processors.session_context',
+                'shop.context_processors.demo_mode',
             ],
         },
     },
@@ -126,6 +127,9 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / "static",  # your global static folder
 ]
+# collectstatic writes here. Hosts that serve static themselves (Vercel, and
+# most PaaS builds) need this set; local development does not use it.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # 12️⃣ Media files (Product images)
 MEDIA_URL = '/media/'
@@ -138,9 +142,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/admin-dashboard/'
 LOGOUT_REDIRECT_URL = '/'
 
-
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
 
 LOGIN_URL = '/signin/'
 
@@ -178,3 +179,42 @@ RAZORPAY_KEY_SECRET = env('RAZORPAY_KEY_SECRET')
 # The merchant VPA encoded into the payment QR codes. Set UPI_ID in your
 # environment to your own handle. The default is an obvious placeholder.
 UPI_ID = env('UPI_ID') or 'your-upi@bank'
+
+
+# ============================================================
+# Deployment (optional). Local development is unchanged.
+# ============================================================
+# Set VERCEL=1 to switch on the hosted-demo behaviour. Nothing here runs on a
+# normal local checkout.
+ON_VERCEL = bool(os.environ.get('VERCEL'))
+DEMO_MODE = env('DEMO_MODE', '1' if ON_VERCEL else '0') == '1'
+
+if ON_VERCEL:
+    # A hosted demo should never show debug pages.
+    DEBUG = False
+
+    host = env('VERCEL_URL')
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
+    ALLOWED_HOSTS.append('.vercel.app')
+
+    CSRF_TRUSTED_ORIGINS += ['https://*.vercel.app']
+    production_url = env('VERCEL_PROJECT_PRODUCTION_URL')
+    if production_url:
+        CSRF_TRUSTED_ORIGINS.append('https://' + production_url)
+
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    # The deployed filesystem is read-only apart from this per-instance temp
+    # directory, and it is wiped on every cold start. The demo database is
+    # rebuilt there at boot (see malabar_hardware/bootstrap.py).
+    DATABASES['default']['NAME'] = Path('/tmp') / 'malabar-demo.sqlite3'
+
+    # Sessions live in the signed cookie so a sign-in survives across instances.
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+
+    # Product photos ship with the repo. Collect them into STATIC_ROOT so the
+    # CDN serves them, and point MEDIA_URL at that copy.
+    STATICFILES_DIRS.append(('media', BASE_DIR / 'media'))
+    MEDIA_URL = '/static/media/'

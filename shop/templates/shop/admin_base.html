@@ -387,6 +387,13 @@
 </head>
 
 <body>
+{% if demo_mode %}
+<div class="demo-strip">
+    <i class="bi bi-broadcast"></i>
+    <span>Demo site. Sample data only, and anything you order or change resets when the site restarts.</span>
+</div>
+{% endif %}
+
 
     {% if messages %}
     <div class="admin-toast-container">

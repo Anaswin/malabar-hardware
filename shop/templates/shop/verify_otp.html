@@ -6,9 +6,18 @@
 {% block content %}
 <div class="wrap">
     <div class="confirm" style="max-width: 480px;">
-        <h1 style="font-size: var(--fs-2xl);">Check your email</h1>
-        <p class="lede">We sent a short verification code to the email address on your order. Enter it below to
-            confirm the delivery address.</p>
+        <h1 style="font-size: var(--fs-2xl);">{% if demo_mode %}Your demo code{% else %}Check your email{% endif %}</h1>
+        <p class="lede">{% if demo_mode %}This is a demo shop, so no email is sent. Use the code below to confirm the
+            delivery address.{% else %}We sent a short verification code to the email address on your order. Enter it
+            below to confirm the delivery address.{% endif %}</p>
+
+        {% if demo_mode %}
+        <div class="notice" style="margin-top: var(--s4); border-color: var(--accent);">
+            <i class="bi bi-info-circle"></i>
+            <span>Demo code: <strong style="font-size: var(--fs-lg); letter-spacing: 0.2em;">{{ demo_otp }}</strong>
+                &nbsp;shown here because this sample site has no mailbox. Nothing is emailed.</span>
+        </div>
+        {% endif %}
 
         <form method="post" class="panel" style="margin-top: var(--s4);">
             {% csrf_token %}
@@ -20,9 +29,11 @@
             <button class="btn-x block" type="submit">Confirm address</button>
         </form>
 
+        {% if not demo_mode %}
         <p class="hint" style="margin-top: var(--s4);">
             No email set up? Codes are printed to the terminal when the site runs without email credentials.
         </p>
+        {% endif %}
         <p style="margin-top: var(--s3);">
             <a class="link-quiet" href="{% url 'checkout' %}"><i class="bi bi-arrow-left"></i> Back to checkout</a>
         </p>
