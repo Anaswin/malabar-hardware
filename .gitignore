@@ -30,3 +30,6 @@ media/tmp/
 Thumbs.db
 .idea/
 .vscode/
+
+# Vercel CLI metadata
+.vercel/
