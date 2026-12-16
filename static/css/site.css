@@ -82,7 +82,10 @@ body.site {
     font-size: var(--fs-base);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    /* clip rather than hidden: hidden makes the body a scroll container and
+       silently breaks position: sticky on the product page. */
     overflow-x: hidden;
+    overflow-x: clip;
 }
 
 .site h1,
@@ -801,18 +804,40 @@ body.site {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 12px;
     border-radius: var(--r);
     background: var(--surface-3);
     color: var(--ink);
-    border: 1px solid transparent;
+    border: 1px solid var(--line-strong);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    touch-action: manipulation;
 }
 
 .p-card .add:hover {
     background: var(--accent);
+    border-color: var(--accent);
     color: #fff;
+}
+
+/* On a phone the card is about 150px wide, so the price and the button
+   sit on their own lines and the button gets a full 44px tap target. */
+@media (max-width: 600px) {
+    .p-card .foot {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--s2);
+    }
+
+    .p-card .add {
+        width: 100%;
+        min-height: 44px;
+        font-size: var(--fs-sm);
+    }
 }
 
 .p-card .stock-line {
@@ -1058,6 +1083,68 @@ body.site {
     display: flex;
     flex-direction: column;
     gap: var(--s4);
+}
+
+/* mobile: a bar that only appears once the inline controls scroll away */
+.buybar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: 0.65rem var(--s4) calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px rgba(18, 18, 18, 0.08);
+    transform: translateY(110%);
+    transition: transform 0.18s ease;
+}
+
+.buybar.on {
+    transform: translateY(0);
+}
+
+.buybar .buybar-price {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    font-weight: 700;
+    font-family: var(--font-head);
+    font-size: var(--fs-lg);
+}
+
+.buybar .buybar-price small {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+}
+
+.buybar .btn-x {
+    flex: 1 1 auto;
+}
+
+/* the bar is used at every width: on desktop it floats centred, on a phone it
+   is a full-width strip above the home indicator */
+@media (min-width: 900px) {
+    .buybar {
+        left: 50%;
+        right: auto;
+        width: min(680px, calc(100% - 3rem));
+        bottom: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.7rem 1rem;
+        transform: translate(-50%, 140%);
+        box-shadow: 0 18px 40px rgba(18, 18, 18, 0.16);
+    }
+
+    .buybar.on {
+        transform: translate(-50%, 0);
+    }
 }
 
 .pd-title {
@@ -2042,4 +2129,24 @@ body.site {
 
 .demo-strip i {
     flex: 0 0 auto;
+}
+
+/* ---------- inline field errors ---------- */
+.field-err {
+    margin: 0.4rem 0 0;
+    font-size: var(--fs-sm);
+    color: var(--danger);
+    line-height: 1.45;
+}
+
+.input.invalid,
+.textarea.invalid {
+    border-color: var(--danger);
+    background: #fffafa;
+}
+
+.input.invalid:focus,
+.textarea.invalid:focus {
+    outline-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
 }

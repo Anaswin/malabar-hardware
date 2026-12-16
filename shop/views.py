@@ -18,6 +18,8 @@ import time
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
 from django.middleware.csrf import get_token
+from django.http import JsonResponse
+import re
 
 
 import razorpay
@@ -29,6 +31,47 @@ def home(request):
 
 
 # PRODUCTS LISTING (Generic or Categorized)
+def _fuzzy_product_ids(query, base_qs, limit=24, cutoff=0.72):
+    """Product ids whose name, brand, category or subcategory looks like the query.
+
+    Used only when an ordinary search finds nothing, so a typo like "wash basen"
+    or "javquar" still lands on the right items. Scored over at most a few
+    hundred rows in memory, which stays instant on a cold start.
+    """
+    import difflib
+    import re
+
+    words = [w for w in re.split(r'[^a-z0-9]+', (query or '').lower()) if len(w) > 2]
+    if not words:
+        return []
+
+    rows = base_qs.select_related('brand').values_list(
+        'id', 'name', 'category', 'subcategory', 'brand__name')
+
+    scored = []
+    for pid, name, category, subcategory, brand in rows:
+        haystack = ' '.join(x for x in (name, category, subcategory, brand) if x).lower()
+        tokens = [w for w in re.split(r'[^a-z0-9]+', haystack) if w]
+
+        best = 0.0
+        for word in words:
+            for token in tokens:
+                if abs(len(token) - len(word)) > 4:
+                    continue
+                ratio = difflib.SequenceMatcher(None, word, token).ratio()
+                if ratio > best:
+                    best = ratio
+            # also allow a typo inside a longer product name
+            if word in haystack:
+                best = 1.0
+                break
+        if best >= cutoff:
+            scored.append((best, pid))
+
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    return [pid for _, pid in scored[:limit]]
+
+
 def category_products(request, category=None):
     brand_id = request.GET.get('brand')
     subcategory = request.GET.get('subcategory')
@@ -55,14 +98,30 @@ def category_products(request, category=None):
         products = products.filter(brand_id=brand_id)
     if subcategory:
         products = products.filter(subcategory__icontains=subcategory)
+    fuzzy_note = None
     if search_query:
-        products = products.filter(
-            Q(name__icontains=search_query) | 
+        exact = products.filter(
+            Q(name__icontains=search_query) |
             Q(description__icontains=search_query) |
             Q(brand__name__icontains=search_query) |
             Q(subcategory__icontains=search_query) |
             Q(category__icontains=search_query)
         )
+        if exact.exists():
+            products = exact
+        else:
+            # Nothing matched literally. Fall back to near matches so a typo
+            # does not dead-end the customer.
+            near_ids = _fuzzy_product_ids(search_query, products)
+            if near_ids:
+                order = {pid: i for i, pid in enumerate(near_ids)}
+                products = sorted(
+                    products.filter(id__in=near_ids),
+                    key=lambda prod: order.get(prod.id, 999),
+                )
+                fuzzy_note = search_query
+            else:
+                products = exact
     
     # Price Range Logic
     if price_range:
@@ -96,6 +155,7 @@ def category_products(request, category=None):
         'selected_subcategory': subcategory,
         'selected_price': price_range,
         'search_query': search_query,
+        'fuzzy_note': fuzzy_note,
         'is_grouped': is_grouped,
         'grouped_products': grouped_products
     })
@@ -879,6 +939,145 @@ def view_cart(request):
 #         'total': total
 #     })
 
+def _checkout_prefill(user, session):
+    """What to put in the delivery fields before the customer types.
+
+    Session values win (they are what the customer just entered). Otherwise a
+    signed-in customer gets their own saved details, taken from their profile
+    or their last order. Nothing is invented: an empty field stays empty.
+    """
+    data = {
+        'billing_name': session.get('billing_name') or '',
+        'billing_email': session.get('billing_email') or '',
+        'phone': session.get('phone') or '',
+        'location': session.get('location') or '',
+        'address': session.get('address') or '',
+        'pin': session.get('pin') or '',
+    }
+    if any(data.values()) or not getattr(user, 'is_authenticated', False):
+        return data
+
+    last = (Bill.objects.filter(customer__user=user)
+            .order_by('-created_at')
+            .first())
+    if last:
+        data.update({
+            'billing_name': last.billing_name or '',
+            'billing_email': last.billing_email or '',
+            'phone': last.billing_phone or '',
+            'location': last.billing_location or '',
+            'address': last.billing_address or '',
+        })
+    else:
+        customer = getattr(user, 'customer', None)
+        if customer:
+            data.update({
+                'phone': customer.phone or '',
+                'location': customer.location or '',
+                'address': customer.address or '',
+            })
+    if not data['billing_name']:
+        data['billing_name'] = (user.get_full_name() or '').strip()
+    if not data['billing_email']:
+        data['billing_email'] = user.email or ''
+    match = re.search(r'\b(\d{6})\b', data['address'] or '')
+    if match and not data['pin']:
+        data['pin'] = match.group(1)
+    return data
+
+
+_PIN_CACHE = {}
+
+
+def _pin_from_openstreetmap(pin):
+    """Town, district and state for an Indian PIN, from OpenStreetMap.
+
+    Only the PIN leaves the site. No name, phone, address or coordinates are
+    sent. Results are cached in memory so a repeat lookup costs nothing.
+    """
+    import json
+    import urllib.parse
+    import urllib.request
+
+    params = urllib.parse.urlencode({
+        'postalcode': pin,
+        'country': 'India',
+        'format': 'jsonv2',
+        'addressdetails': '1',
+        'limit': '1',
+    })
+    req = urllib.request.Request(
+        'https://nominatim.openstreetmap.org/search?' + params,
+        headers={'User-Agent': 'MalabarHardwareDemo/1.0 (sample project)'},
+    )
+    with urllib.request.urlopen(req, timeout=6) as response:
+        results = json.loads(response.read().decode('utf-8'))
+
+    if not results:
+        return None
+    address = results[0].get('address', {})
+    town = address.get('county') or address.get('city') or address.get('town') or address.get('village') or ''
+    district = address.get('state_district') or address.get('state') or ''
+    return {
+        'pin': pin,
+        'town': town,
+        'district': district,
+        'state': address.get('state') or '',
+    }
+
+
+def _pin_from_zippopotam(pin):
+    """Fallback lookup. Gives the town and state, without a district."""
+    import json
+    import urllib.request
+
+    req = urllib.request.Request(
+        'https://api.zippopotam.us/in/' + pin,
+        headers={'User-Agent': 'MalabarHardwareDemo/1.0 (sample project)'},
+    )
+    with urllib.request.urlopen(req, timeout=6) as response:
+        payload = json.loads(response.read().decode('utf-8'))
+
+    places = payload.get('places') or []
+    if not places:
+        return None
+    place = places[0]
+    return {
+        'pin': pin,
+        'town': place.get('place name') or '',
+        'district': '',
+        'state': place.get('state') or '',
+    }
+
+
+def pin_lookup(request, pin):
+    """Fill town and district from an Indian PIN code.
+
+    Called by the checkout form when the customer finishes typing a PIN. Both
+    services are free and need no key, and only the PIN is sent.
+    """
+    pin = (pin or '').strip()
+    if not re.fullmatch(r'[1-9]\d{5}', pin):
+        return JsonResponse({'ok': False, 'error': 'Enter a 6-digit PIN code.'}, status=400)
+
+    if pin in _PIN_CACHE:
+        return JsonResponse(dict(_PIN_CACHE[pin], ok=True))
+
+    for lookup in (_pin_from_openstreetmap, _pin_from_zippopotam):
+        try:
+            found = lookup(pin)
+        except Exception:
+            found = None
+        if found:
+            _PIN_CACHE[pin] = found
+            return JsonResponse(dict(found, ok=True))
+
+    return JsonResponse(
+        {'ok': False, 'error': 'We could not look that PIN up. Type the town yourself.'},
+        status=404,
+    )
+
+
 @login_required
 def checkout(request):
     main_cart, _ = _get_cart_data(request)
@@ -916,9 +1115,18 @@ def checkout(request):
         billing_email = request.POST.get('billing_email')
         location = request.POST.get('location')
 
+        pin = (request.POST.get('pin') or '').strip()
+
         if not phone or not address or not billing_name or not billing_email or not location:
             messages.error(request, "Please fill all fields")
             return redirect('checkout')
+
+        if not re.fullmatch(r'[1-9]\d{5}', pin):
+            messages.error(request, "Add a 6-digit PIN code for the delivery address.")
+            return redirect('checkout')
+
+        if not re.search(r'\b' + pin + r'\b', address):
+            address = "%s, PIN %s" % (address.strip().rstrip(','), pin)
 
         otp = str(random.randint(1000, 9999))
         request.session['otp'] = otp
@@ -927,6 +1135,7 @@ def checkout(request):
         request.session['temp_location'] = location
         request.session['temp_billing_name'] = billing_name
         request.session['temp_billing_email'] = billing_email
+        request.session['pin'] = pin
 
         if getattr(settings, 'DEMO_MODE', False):
             # Hosted demo: there is no mailbox behind the site, so the code is
@@ -1012,15 +1221,19 @@ def checkout(request):
 
         return redirect('payment_success_with_id', bill_id=bill.id)
 
+    prefill = _checkout_prefill(request.user, request.session)
+
     return render(request, "shop/checkout.html", {
         "cart": checkout_cart, # Show only what is being bought
         "total": total,
         "verified": verified,
-        "phone": request.session.get('phone', ''),
-        "address": request.session.get('address', ''),
-        "location": request.session.get('location', ''),
-        "billing_name": request.session.get('billing_name', ''),
-        "billing_email": request.session.get('billing_email', ''),
+        "phone": prefill['phone'],
+        "address": prefill['address'],
+        "location": prefill['location'],
+        "pin": prefill['pin'],
+        "billing_name": prefill['billing_name'],
+        "billing_email": prefill['billing_email'],
+        "prefilled": bool(prefill['phone'] or prefill['address']),
         "paid": request.session.get('paid', False),
     })
 

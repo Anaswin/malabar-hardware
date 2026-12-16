@@ -43,10 +43,14 @@
         <div class="sticky-panel">
             <div class="panel">
                 <div class="panel-head"><h2>Summary</h2></div>
-                <div class="summary-row"><span>Subtotal</span><span>₹{{ total|floatformat:"-2" }}</span></div>
-                <div class="summary-row"><span>Delivery</span><span class="muted">Confirmed when we call</span></div>
+                <div class="summary-row"><span>Items</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <div class="summary-row"><span>Delivery</span><span>Free in Vadakara and Kozhikode district</span></div>
                 <div class="summary-row"><span>Payment</span><span class="muted">Cash on delivery or at the counter</span></div>
-                <div class="summary-row total"><span>Total</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <div class="summary-row total"><span>Total to pay</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <p class="hint" style="margin-top: var(--s3);">
+                    That is the full amount, delivery included, anywhere in Vadakara or Kozhikode district.
+                    Outside the district we call you with the delivery charge before anything is dispatched.
+                </p>
                 <a class="btn-x block" href="{% url 'checkout' %}" style="margin-top: var(--s4);">
                     Continue to checkout <i class="bi bi-arrow-right"></i>
                 </a>

@@ -34,34 +34,54 @@
                     <h2>Delivery details</h2>
                 </div>
 
+                {% if prefilled and not verified %}
+                <p class="hint" style="margin-bottom: var(--s3);">
+                    <i class="bi bi-check2-circle"></i>
+                    Filled in from your last order. Check it and change anything that is different.
+                </p>
+                {% endif %}
+
                 <div class="form-grid two">
                     <div class="field">
                         <label for="id_name">Full name</label>
-                        <input class="input" id="id_name" type="text" name="billing_name"
+                        <input class="input" id="id_name" type="text" name="billing_name" autocomplete="name"
                             value="{{ billing_name|default:'' }}" {% if verified %}readonly{% endif %} required>
+                        <p class="field-err" id="err-name" hidden></p>
                     </div>
                     <div class="field">
                         <label for="id_email">Email</label>
-                        <input class="input" id="id_email" type="email" name="billing_email"
+                        <input class="input" id="id_email" type="email" name="billing_email" autocomplete="email"
                             value="{{ billing_email|default:'' }}" {% if verified %}readonly{% endif %} required>
+                        <p class="field-err" id="err-email" hidden></p>
                     </div>
                     <div class="field">
                         <label for="id_phone">Phone</label>
                         <input class="input" id="id_phone" type="tel" name="phone" inputmode="tel"
-                            value="{{ phone|default:'' }}" {% if verified %}readonly{% endif %} required>
+                            autocomplete="tel" value="{{ phone|default:'' }}" {% if verified %}readonly{% endif %} required>
+                        <p class="field-err" id="err-phone" hidden></p>
+                    </div>
+                    <div class="field">
+                        <label for="id_pin">PIN code</label>
+                        <input class="input" id="id_pin" type="text" name="pin" inputmode="numeric"
+                            autocomplete="postal-code" maxlength="6" value="{{ pin|default:'' }}"
+                            placeholder="673101" {% if verified %}readonly{% endif %} required>
+                        <p class="hint" id="pinHint">Six digits. We use it to fill the town and district.</p>
+                        <p class="field-err" id="err-pin" hidden></p>
                     </div>
                     <div class="field">
                         <label for="id_location">Town or city</label>
-                        <input class="input" id="id_location" type="text" name="location"
+                        <input class="input" id="id_location" type="text" name="location" autocomplete="address-level2"
                             value="{{ location|default:'' }}" placeholder="Vadakara" {% if verified %}readonly{% endif %} required>
+                        <p class="field-err" id="err-location" hidden></p>
                     </div>
                 </div>
 
                 <div class="field">
                     <label for="id_address">Delivery address</label>
-                    <textarea class="textarea" id="id_address" name="address" rows="3"
-                        placeholder="House name, street, landmark, PIN" {% if verified %}readonly{% endif %} required>{{ address|default:'' }}</textarea>
+                    <textarea class="textarea" id="id_address" name="address" rows="3" autocomplete="street-address" spellcheck="false"
+                        placeholder="House name, street, landmark" {% if verified %}readonly{% endif %} {% if prefilled and not verified %}data-prefilled="1"{% endif %} required>{{ address|default:'' }}</textarea>
                     <p class="hint">Include the house or building name so the delivery person can find you.</p>
+                    <p class="field-err" id="err-address" hidden></p>
                 </div>
 
                 {% if not verified %}
@@ -127,7 +147,12 @@
                     <span>₹{{ item.total_item_price|floatformat:"-2" }}</span>
                 </div>
                 {% endfor %}
-                <div class="summary-row total"><span>Total</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <div class="summary-row"><span>Delivery</span><span>Free in the district</span></div>
+                <div class="summary-row total"><span>Total to pay</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <p class="hint" style="margin-top: var(--s2);">
+                    Delivery is included in this total anywhere in Vadakara or Kozhikode district. Outside it we
+                    call with the charge before dispatch, and you can cancel then.
+                </p>
                 <a class="btn-x ghost block" href="{% url 'view_cart' %}" style="margin-top: var(--s4);">
                     Edit cart
                 </a>
@@ -140,4 +165,150 @@
     </div>
 </div>
 
+<script>
+    (function () {
+        const form = document.querySelector('.checkout-layout form');
+        if (!form) return;
+
+        const fields = {
+            name: document.getElementById('id_name'),
+            email: document.getElementById('id_email'),
+            phone: document.getElementById('id_phone'),
+            pin: document.getElementById('id_pin'),
+            location: document.getElementById('id_location'),
+            address: document.getElementById('id_address'),
+        };
+
+        function showError(key, message) {
+            const box = document.getElementById('err-' + key);
+            const input = fields[key];
+            if (!box || !input) return;
+            if (message) {
+                box.textContent = message;
+                box.hidden = false;
+                input.classList.add('invalid');
+                input.setAttribute('aria-invalid', 'true');
+            } else {
+                box.hidden = true;
+                input.classList.remove('invalid');
+                input.removeAttribute('aria-invalid');
+            }
+        }
+
+        const rules = {
+            name: function (v) {
+                if (!v) return 'Enter the name the delivery is for.';
+                if (v.trim().length < 2) return 'That looks too short. Use the full name.';
+                return '';
+            },
+            email: function (v) {
+                if (!v) return 'Enter an email address for the order confirmation.';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That email address is missing something.';
+                return '';
+            },
+            phone: function (v) {
+                const digits = v.replace(/[^0-9]/g, '');
+                if (!digits) return 'Enter a phone number the delivery person can call.';
+                if (digits.length === 12 && digits.indexOf('91') === 0) return '';
+                if (digits.length !== 10) return 'A mobile number is 10 digits.';
+                if (!/^[6-9]/.test(digits)) return 'Indian mobile numbers start with 6, 7, 8 or 9.';
+                return '';
+            },
+            pin: function (v) {
+                const digits = v.replace(/[^0-9]/g, '');
+                if (!digits) return 'Enter the 6-digit PIN code for the address.';
+                if (digits.length !== 6) return 'A PIN code is 6 digits.';
+                if (digits[0] === '0') return 'Indian PIN codes do not start with 0.';
+                return '';
+            },
+            location: function (v) {
+                if (!v.trim()) return 'Enter the town or city.';
+                return '';
+            },
+            address: function (v) {
+                if (!v.trim()) return 'Enter the street address.';
+                if (v.trim().length < 8) return 'Add a little more, such as the street or landmark.';
+                return '';
+            },
+        };
+
+        Object.keys(rules).forEach(function (key) {
+            const input = fields[key];
+            if (!input || input.readOnly) return;
+            const check = function () { showError(key, rules[key](input.value)); };
+            input.addEventListener('blur', check);
+            input.addEventListener('input', function () {
+                if (input.classList.contains('invalid')) check();
+            });
+        });
+
+        const pin = fields.pin;
+        const hint = document.getElementById('pinHint');
+        let looked = '';
+
+        function lookupPin() {
+            const value = (pin.value || '').replace(/[^0-9]/g, '');
+            if (value.length !== 6 || value === looked) return;
+            looked = value;
+            hint.textContent = 'Looking up ' + value + '...';
+            fetch('{% url "pin_lookup" "000000" %}'.replace('000000', value), {
+                headers: { 'X-Requested-With': 'fetch' }
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data.ok) {
+                        hint.textContent = data.error || 'That PIN code was not found.';
+                        return;
+                    }
+                    const town = document.getElementById('id_location');
+                    const addr = document.getElementById('id_address');
+                    // The address was carried over from the last order. When the PIN changes,
+                    // keep the town and PIN inside it in step, so we never show a Thalassery
+                    // town next to a Vadakara address. A fresh address is never rewritten.
+                    const carried = addr && !addr.readOnly && addr.dataset.prefilled === '1';
+                    const oldTown = town ? town.value.trim() : '';
+                    if (town && !town.readOnly) {
+                        town.value = data.town || data.district || town.value;
+                        showError('location', '');
+                    }
+                    if (carried && addr.value) {
+                        if (oldTown && oldTown.toLowerCase() !== (data.town || '').toLowerCase()) {
+                            const re = new RegExp('\\b' + oldTown.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+                            addr.value = addr.value.replace(re, data.town || oldTown);
+                        }
+                        const found = addr.value.match(/\b(\d{6})\b/);
+                        if (found && found[1] !== value) {
+                            addr.value = addr.value.replace(found[1], value);
+                        }
+                    }
+                    hint.textContent = [data.town, data.district, data.state].filter(Boolean).join(', ');
+                })
+                .catch(function () {
+                    hint.textContent = 'Six digits. We use it to fill the town and district.';
+                });
+        }
+
+        if (pin && !pin.readOnly) {
+            pin.addEventListener('input', function () {
+                if (pin.value.replace(/[^0-9]/g, '').length === 6) lookupPin();
+            });
+            pin.addEventListener('blur', lookupPin);
+        }
+
+        form.addEventListener('submit', function (event) {
+            let firstBad = null;
+            Object.keys(rules).forEach(function (key) {
+                const input = fields[key];
+                if (!input || input.readOnly) return;
+                const message = rules[key](input.value);
+                showError(key, message);
+                if (message && !firstBad) firstBad = input;
+            });
+            if (firstBad) {
+                event.preventDefault();
+                firstBad.focus();
+            }
+        });
+    })();
+</script>
 {% endblock %}

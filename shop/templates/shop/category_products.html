@@ -20,6 +20,13 @@
     <div class="page-head">
         <h1>{% if is_all_products %}All products{% else %}{{ category }}{% endif %}</h1>
         <p>{{ products|length }} item{{ products|length|pluralize }} in stock{% if search_query %} for “{{ search_query }}”{% endif %}</p>
+        {% if fuzzy_note %}
+        <p class="hint" style="margin-top: var(--s2);">
+            <i class="bi bi-info-circle"></i>
+            Nothing matched “{{ fuzzy_note }}” exactly, so these are the closest items. Try the brand name or the
+            category if you meant something else.
+        </p>
+        {% endif %}
     </div>
 
     <div class="filter-bar">

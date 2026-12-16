@@ -186,7 +186,7 @@ UPI_ID = env('UPI_ID') or 'your-upi@bank'
 # ============================================================
 # Set VERCEL=1 to switch on the hosted-demo behaviour. Nothing here runs on a
 # normal local checkout.
-ON_VERCEL = bool(os.environ.get('VERCEL'))
+ON_VERCEL = os.environ.get('VERCEL', '').strip().lower() not in ('', '0', 'false', 'no')
 DEMO_MODE = env('DEMO_MODE', '1' if ON_VERCEL else '0') == '1'
 
 if ON_VERCEL:

@@ -19,8 +19,8 @@
                 {% if product.is_offer and product.offer_percent %}<s>&#8377;{{ product.price|floatformat:"-2" }}</s>{% endif %}
             </span>
             <a class="add" href="{% url 'add_to_cart' product.id %}"
-                aria-label="Add {{ product.name }} to cart" title="Add to cart">
-                <i class="bi bi-plus-lg"></i>
+                aria-label="Add {{ product.name }} to cart">
+                <i class="bi bi-bag-plus" aria-hidden="true"></i><span>Add to cart</span>
             </a>
         </div>
         {% if product.stock <= 0 %}

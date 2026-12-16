@@ -162,4 +162,46 @@
         });
     });
 </script>
+
+<div class="buybar" id="buyBar" aria-hidden="true">
+    <div class="buybar-price">
+        &#8377;{{ product.get_offer_price|floatformat:"-2" }}
+        <small>{% if product.stock > 0 %}In stock{% else %}Out of stock{% endif %}</small>
+    </div>
+    <form method="get" action="{% url 'add_to_cart' product.id %}">
+        <input type="hidden" name="qty" value="1">
+        <button class="btn-x" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>
+            <i class="bi bi-bag-plus"></i> Add to cart
+        </button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const bar = document.getElementById('buyBar');
+        const row = document.querySelector('.pd-buy .qty-row');
+        const foot = document.querySelector('.site-footer');
+        if (!bar || !row) return;
+
+        let rowVisible = true, footVisible = false;
+
+        function sync() {
+            const show = !rowVisible && !footVisible;
+            bar.classList.toggle('on', show);
+            bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+        }
+
+        new IntersectionObserver(function (entries) {
+            rowVisible = entries[0].isIntersecting;
+            sync();
+        }, { threshold: 0 }).observe(row);
+
+        if (foot) {
+            new IntersectionObserver(function (entries) {
+                footVisible = entries[0].isIntersecting;
+                sync();
+            }, { threshold: 0 }).observe(foot);
+        }
+    });
+</script>
 {% endblock %}

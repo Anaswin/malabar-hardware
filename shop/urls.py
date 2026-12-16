@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('api/pin/<str:pin>/', views.pin_lookup, name='pin_lookup'),
 
     # HOME
     path('', views.home, name='home'),
