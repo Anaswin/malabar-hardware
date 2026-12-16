@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Malabar admin{% endblock %}</title>
+
+    {% load static %}
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --ink: #16181d;
+            --ink-2: #3f4652;
+            --ink-3: #6b7280;
+            --line: #e5e1da;
+            --line-strong: #d3cec5;
+            --surface: #ffffff;
+            --surface-2: #f8f6f3;
+            --surface-3: #f0ece6;
+            --accent: #b4441c;
+            --accent-soft: #fbece6;
+            --ok: #1c7a4d;
+            --ok-soft: #e8f5ee;
+            --warn: #9a6410;
+            --warn-soft: #fdf3e2;
+            --danger: #b42318;
+            --danger-soft: #fdeceb;
+            --font-display: "Outfit", system-ui, sans-serif;
+            --font-body: "Inter", system-ui, sans-serif;
+            --sidebar-w: 248px;
+            --sh-1: 0 1px 2px rgba(16, 24, 40, 0.05);
+            --sh-2: 0 4px 14px rgba(16, 24, 40, 0.07);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--surface-2);
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: var(--font-display);
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* ---------- sidebar ---------- */
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: var(--sidebar-w);
+            background: var(--ink);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 0.85rem;
+            z-index: 1040;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0.5rem 1.1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+        }
+
+        .sidebar-logo img {
+            width: 30px;
+            height: 30px;
+        }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.1;
+        }
+
+        .logo-sub {
+            font-size: 0.6rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 2px;
+        }
+
+        .nav-label {
+            font-size: 0.65rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            padding: 0.4rem 0.6rem;
+            margin-top: 0.4rem;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 2px;
+        }
+
+        .sidebar-menu a,
+        .sidebar-logout {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.55rem 0.6rem;
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .sidebar-menu a .nav-icon,
+        .sidebar-logout .nav-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.07);
+            font-size: 0.85rem;
+            flex: 0 0 28px;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-logout:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        .sidebar-menu a.active {
+            background: rgba(180, 68, 28, 0.9);
+            color: #fff;
+        }
+
+        .sidebar-menu a.active .nav-icon {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0.8rem 0.6rem;
+        }
+
+        .sidebar-foot {
+            margin-top: auto;
+        }
+
+        .sidebar-logout {
+            color: #f0a58a;
+        }
+
+        /* ---------- content ---------- */
+        .content {
+            margin-left: var(--sidebar-w);
+            padding: 1rem;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 0.7rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .top-bar .welcome {
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .top-bar .welcome span {
+            color: var(--accent);
+        }
+
+        .admin-user {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .admin-user .who {
+            text-align: right;
+            line-height: 1.2;
+        }
+
+        .admin-user .who b {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .admin-user .who small {
+            font-size: 0.7rem;
+            color: var(--ink-3);
+        }
+
+        .admin-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--accent);
+            color: #fff;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .view-store {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-2);
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            padding: 0.35rem 0.6rem;
+        }
+
+        .view-store:hover {
+            border-color: var(--ink-3);
+            color: var(--ink);
+        }
+
+        .back-btn-wrapper {
+            margin-bottom: 0.9rem;
+        }
+
+        .admin-btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-2);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 0.4rem 0.7rem;
+        }
+
+        .admin-btn-back:hover {
+            color: var(--accent);
+            border-color: var(--line-strong);
+        }
+
+        .animate-fade-in {
+            animation: fadeUp 0.3s ease-out both;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* toasts */
+        .admin-toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1080;
+            display: grid;
+            gap: 0.5rem;
+            width: min(340px, calc(100vw - 2rem));
+        }
+
+        .admin-toast {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--accent);
+            border-radius: 10px;
+            padding: 0.6rem 0.75rem;
+            box-shadow: var(--sh-2);
+            font-size: 0.85rem;
+        }
+
+        .toast-content {
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .toast-close,
+        .clear-all-toasts {
+            background: none;
+            border: 0;
+            color: var(--ink-3);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* ---------- mobile ---------- */
+        .admin-menu-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.22s ease;
+                width: 250px;
+            }
+
+            .sidebar.open {
+                transform: none;
+                box-shadow: 0 0 0 100vmax rgba(15, 20, 25, 0.4);
+            }
+
+            .content {
+                margin-left: 0;
+                padding: 0.75rem;
+            }
+
+            .admin-menu-btn {
+                display: inline-flex;
+            }
+
+            .admin-user .who {
+                display: none;
+            }
+        }
+
+        @media (min-width: 901px) {
+            .content {
+                padding: 1.25rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    {% if messages %}
+    <div class="admin-toast-container">
+        {% for message in messages %}
+        <div class="admin-toast" id="toast-{{ forloop.index }}">
+            <div class="toast-content">
+                {% if message.tags == 'success' %}
+                <i class="bi bi-check-circle-fill" style="color: var(--ok);"></i>
+                {% elif message.tags == 'error' %}
+                <i class="bi bi-exclamation-octagon-fill" style="color: var(--danger);"></i>
+                {% else %}
+                <i class="bi bi-info-circle-fill" style="color: var(--accent);"></i>
+                {% endif %}
+                <span>{{ message }}</span>
+            </div>
+            <button class="toast-close" onclick="this.parentElement.remove()" aria-label="Dismiss">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="sidebar" id="adminSidebar">
+        <div class="sidebar-logo">
+            <img src="{% static 'images/malabar_logo.png' %}" alt="">
+            <div>
+                <div class="logo-text">Malabar</div>
+                <div class="logo-sub">Counter admin</div>
+            </div>
+        </div>
+
+        <div class="nav-label">Main menu</div>
+        <ul class="sidebar-menu">
+            <li><a href="{% url 'admin_dashboard' %}" id="nav-dashboard">
+                    <div class="nav-icon"><i class="bi bi-grid-1x2-fill"></i></div><span>Dashboard</span></a></li>
+            <li><a href="{% url 'admin_products' %}" id="nav-products">
+                    <div class="nav-icon"><i class="bi bi-box-seam-fill"></i></div><span>Products</span></a></li>
+            <li><a href="{% url 'admin_offers' %}" id="nav-offers">
+                    <div class="nav-icon"><i class="bi bi-tag-fill"></i></div><span>Offers</span></a></li>
+            <li><a href="{% url 'admin_orders' %}" id="nav-orders">
+                    <div class="nav-icon"><i class="bi bi-cart-check-fill"></i></div><span>Orders</span></a></li>
+            <li><a href="{% url 'admin_customers' %}" id="nav-customers">
+                    <div class="nav-icon"><i class="bi bi-people-fill"></i></div><span>Customers</span></a></li>
+            <li><a href="{% url 'admin_walkin_customers' %}" id="nav-walkin">
+                    <div class="nav-icon"><i class="bi bi-bag-check-fill"></i></div><span>Walk-in clients</span></a></li>
+            <li><a href="{% url 'admin_feedback' %}" id="nav-feedback">
+                    <div class="nav-icon"><i class="bi bi-chat-square-text-fill"></i></div><span>Feedback</span></a></li>
+            <li><a href="{% url 'admin_chats' %}" id="nav-chats">
+                    <div class="nav-icon"><i class="bi bi-chat-dots-fill"></i></div><span>Customer chats</span></a></li>
+            <li><a href="{% url 'admin_newsletters' %}" id="nav-newsletters">
+                    <div class="nav-icon"><i class="bi bi-envelope-fill"></i></div><span>Newsletters</span></a></li>
+        </ul>
+
+        <div class="sidebar-divider sidebar-foot"></div>
+
+        <a href="{% url 'home' %}" class="sidebar-logout" style="color: rgba(255,255,255,0.72);">
+            <div class="nav-icon"><i class="bi bi-shop"></i></div><span>View storefront</span>
+        </a>
+        <a href="{% url 'logout' %}" class="sidebar-logout">
+            <div class="nav-icon"><i class="bi bi-power"></i></div><span>Sign out</span>
+        </a>
+    </div>
+
+    <div class="content">
+        <div class="top-bar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="admin-menu-btn" type="button" id="adminMenuBtn" aria-label="Menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="welcome">Welcome back, <span>{{ user.username|default:"Admin" }}</span></div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a class="view-store d-none d-sm-inline-flex" href="{% url 'home' %}">View store</a>
+                <div class="admin-user">
+                    <div class="who">
+                        <b>{% if user.get_full_name %}{{ user.get_full_name }}{% else %}{{ user.username|default:"Admin" }}{% endif %}</b>
+                        <small>Store manager</small>
+                    </div>
+                    <span class="admin-avatar">{{ user.username|default:"A"|slice:":2" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="animate-fade-in">
+            {% if request.resolver_match.url_name != 'admin_dashboard' %}
+            <div class="back-btn-wrapper">
+                <a href="javascript:history.back()" class="admin-btn-back">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            // highlight the current section in the sidebar
+            var path = window.location.pathname;
+            var map = {
+                '/admin-dashboard/': 'nav-dashboard',
+                '/admin-products/': 'nav-products',
+                '/admin-offers/': 'nav-offers',
+                '/admin-orders/': 'nav-orders',
+                '/admin-customers/': 'nav-customers',
+                '/admin-walkin-customers/': 'nav-walkin',
+                '/admin-feedback/': 'nav-feedback',
+                '/admin-chats/': 'nav-chats',
+                '/admin-newsletters/': 'nav-newsletters'
+            };
+            var id = map[path];
+            if (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.add('active');
+            }
+
+            var btn = document.getElementById('adminMenuBtn');
+            var sb = document.getElementById('adminSidebar');
+            if (btn && sb) {
+                btn.addEventListener('click', function () { sb.classList.toggle('open'); });
+            }
+
+            {% if messages %}
+            setTimeout(function () {
+                document.querySelectorAll('.admin-toast').forEach(function (t) { t.remove(); });
+            }, 6000);
+            {% endif %}
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

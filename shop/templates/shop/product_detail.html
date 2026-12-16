@@ -1,0 +1,165 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} — Malabar Hardware Co.{% endblock %}
+{% block description %}{{ product.description|truncatechars:150 }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span class="sep">/</span>
+        <a href="{% url 'all_products' %}">Products</a>
+        {% if product.category %}
+        <span class="sep">/</span>
+        <a href="{% url 'category_products' product.category %}">{{ product.category }}</a>
+        {% endif %}
+        <span class="sep">/</span>
+        <span>{{ product.name }}</span>
+    </nav>
+
+    <div class="pd">
+        <div>
+            <div class="pd-media">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                <img src="{% static 'images/favicon.png' %}" alt="">
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="pd-buy">
+            <div>
+                {% if product.brand %}<span class="pd-brand">{{ product.brand.name }}</span>{% endif %}
+                <h1 class="pd-title">{{ product.name }}</h1>
+                {% if rating_avg %}
+                <div class="row-between" style="justify-content: flex-start; gap: var(--s2);">
+                    <span class="badge-x ok">
+                        <i class="bi bi-star-fill"></i> {{ rating_avg|floatformat:1 }}
+                    </span>
+                    <span class="muted" style="font-size: var(--fs-sm);">{{ review_count }} review{{ review_count|pluralize }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="pd-price">
+                &#8377;{{ product.get_offer_price|floatformat:"-2" }}
+                {% if product.is_offer and product.offer_percent %}
+                <s>&#8377;{{ product.price|floatformat:"-2" }}</s>
+                <span class="badge-x accent">Save {{ product.offer_percent }}%</span>
+                {% endif %}
+            </div>
+
+            <div>
+                {% if product.stock > 0 %}
+                <span class="badge-x ok"><i class="bi bi-check2"></i> In stock</span>
+                <span class="muted" style="font-size: var(--fs-sm); margin-left: var(--s2);">
+                    {% if product.stock <= 3 %}{{ product.stock }} left at the counter{% else %}Ready for pickup or local delivery{% endif %}
+                </span>
+                {% else %}
+                <span class="badge-x danger">Out of stock</span>
+                <span class="muted" style="font-size: var(--fs-sm); margin-left: var(--s2);">Call the counter for the next delivery.</span>
+                {% endif %}
+            </div>
+
+            <form class="qty-row" method="get" action="{% url 'add_to_cart' product.id %}">
+                <div class="stepper" data-stepper>
+                    <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+                    <input class="q" type="text" name="qty" value="1" inputmode="numeric" aria-label="Quantity" style="border:0; text-align:center; width:44px; font-weight:600; background:transparent;">
+                    <button type="button" data-step="1" aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+                </div>
+                <button class="btn-x" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>
+                    <i class="bi bi-bag-plus"></i> Add to cart
+                </button>
+                <a class="btn-x ghost" href="{% url 'buy_now' product.id %}">Buy now</a>
+            </form>
+
+            <div class="pd-desc">
+                {{ product.description|default:"No description recorded for this item yet."|linebreaksbr }}
+            </div>
+
+            <dl class="spec-list">
+                <div><dt class="k">Brand</dt><dd class="v" style="margin:0;">{{ product.brand.name|default:"—" }}</dd></div>
+                <div><dt class="k">Department</dt><dd class="v" style="margin:0;">{{ product.category|default:"—" }}</dd></div>
+                {% if product.subcategory %}
+                <div><dt class="k">Type</dt><dd class="v" style="margin:0;">{{ product.subcategory }}</dd></div>
+                {% endif %}
+                <div><dt class="k">Item code</dt><dd class="v" style="margin:0;">MH-{{ product.id }}</dd></div>
+                <div><dt class="k">Collection</dt><dd class="v" style="margin:0;">Counter pickup or local delivery</dd></div>
+            </dl>
+
+            <div class="notice">
+                <i class="bi bi-info-circle"></i>
+                <span>Pay cash on delivery or settle at the counter. We do not take card details on this site.</span>
+            </div>
+        </div>
+    </div>
+
+    <section class="section" style="padding-top: 0;">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Reviews</p>
+                <h2>What buyers said</h2>
+            </div>
+            {% if user.is_authenticated %}
+            <a class="link-more" href="{% url 'product_feedback' product.id %}">
+                Write a review <i class="bi bi-arrow-right"></i>
+            </a>
+            {% endif %}
+        </div>
+
+        {% if reviews %}
+        <div style="display: grid; gap: var(--s3);">
+            {% for review in reviews %}
+            <div class="panel">
+                <div class="row-between" style="justify-content: flex-start;">
+                    <strong>{{ review.user.username }}</strong>
+                    <span class="badge-x warn"><i class="bi bi-star-fill"></i> {{ review.rating }}/5</span>
+                    <span class="muted" style="font-size: var(--fs-sm); margin-left: auto;">{{ review.created_at|date:"j M Y" }}</span>
+                </div>
+                <p style="margin: var(--s2) 0 0; color: var(--ink-2);">{{ review.comment }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+            <i class="bi bi-chat-square-text"></i>
+            <p>No reviews for this item yet.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if related %}
+    <section class="section" style="padding-top: 0; padding-bottom: var(--s8);">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Same department</p>
+                <h2>You may also need</h2>
+            </div>
+            <a class="link-more" href="{% url 'category_products' product.category %}">
+                All {{ product.category }} <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="product-grid">
+            {% for product in related %}
+            {% include 'shop/product_card_partial.html' %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+<script>
+    document.querySelectorAll('[data-stepper]').forEach(function (box) {
+        const input = box.querySelector('input');
+        box.querySelectorAll('button[data-step]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                const step = parseInt(b.dataset.step, 10);
+                const next = Math.max(1, Math.min(99, (parseInt(input.value, 10) || 1) + step));
+                input.value = next;
+            });
+        });
+    });
+</script>
+{% endblock %}

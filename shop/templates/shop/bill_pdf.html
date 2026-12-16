@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice #{{ bill.id }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+        @frame content {
+            top: 1.5cm;
+            left: 1.5cm;
+            right: 1.5cm;
+            bottom: 3.5cm;
+        }
+        @frame footer {
+            -pdf-frame-content: footerContent;
+            bottom: 1cm;
+            margin-left: 1.5cm;
+            margin-right: 1.5cm;
+            height: 1cm;
+        }
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #2c3e50;
+            line-height: 1.4;
+            font-size: 9pt;
+        }
+        .header-table {
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        .title-box {
+            border: 2.5pt solid #3b82f6;
+            padding: 12px;
+            text-align: center;
+            background-color: #f8fbff;
+            margin-bottom: 20px;
+        }
+        .title {
+            font-size: 20pt;
+            font-weight: bold;
+            color: #3b82f6;
+            text-transform: uppercase;
+            letter-spacing: 1.5pt;
+        }
+        .company-name {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+        .company-details {
+            color: #555;
+            font-size: 8pt;
+        }
+        .report-meta {
+            text-align: right;
+            font-size: 9pt;
+        }
+        .info-section {
+            width: 100%;
+            margin-bottom: 25px;
+            border-collapse: collapse;
+        }
+        .info-card {
+            border: 1pt solid #e2e8f0;
+            padding: 15px;
+            background-color: #ffffff;
+        }
+        .info-title {
+            font-size: 7.5pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 8px;
+            border-bottom: 0.5pt solid #e2e8f0;
+            padding-bottom: 4px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .data-table th {
+            background-color: #1e293b;
+            color: #ffffff;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8.5pt;
+            padding: 12px 5px;
+            border: 0.5pt solid #1e293b;
+        }
+        .data-table td {
+            padding: 10px 8px;
+            border: 0.5pt solid #e2e8f0;
+            font-size: 8.5pt;
+            vertical-align: middle;
+            color: #475569;
+        }
+        .row-even { background-color: #f8fbff; }
+        .row-odd { background-color: #ffffff; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .total-box {
+            background-color: #f8fafc;
+            border: 1.5pt solid #1e293b;
+            padding: 15px;
+            text-align: right;
+            margin-top: 20px;
+        }
+        .total-label {
+            font-size: 10pt;
+            font-weight: bold;
+            color: #64748b;
+        }
+        .total-amount {
+            font-size: 18pt;
+            font-weight: bold;
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div class="title-box">
+        <div class="title">Official Tax Invoice</div>
+    </div>
+
+    <table class="header-table">
+        <tr>
+            <td width="60%" style="vertical-align: top;">
+                <div class="company-name">MALABAR HARDWARE CO.</div>
+                <div class="company-details">
+                    1 Sample Complex, Market Road, Vadakara<br>
+                    Phone: +91 90000 00000 | Email: hello@malabarhardware.example.com
+                </div>
+            </td>
+            <td width="40%" align="right" style="vertical-align: top;">
+                <div class="report-meta">
+                    <b>Invoice ID:</b> #INV-{{ bill.id }}<br>
+                    <b>Date:</b> {{ bill.created_at|date:"F d, Y" }}<br>
+                    <b>Status:</b> {{ bill.payment_status }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="info-section">
+        <tr>
+            <td width="48%" style="vertical-align: top; padding-right: 10px;">
+                <div class="info-card">
+                    <div class="info-title">Billed To</div>
+                    <div style="font-weight: bold; font-size: 10pt; color: #1e293b;">{{ bill.billing_name }}</div>
+                    <div style="margin-top: 5px; color: #475569;">
+                        {{ bill.billing_address|linebreaksbr }}<br>
+                        Phone: {{ bill.billing_phone }}<br>
+                        Email: {{ bill.billing_email }}
+                    </div>
+                </div>
+            </td>
+            <td width="4%" style="vertical-align: top;"></td>
+            <td width="48%" style="vertical-align: top; padding-left: 10px;">
+                <div class="info-card">
+                    <div class="info-title">Payment Intelligence</div>
+                    <div style="margin-top: 5px; color: #475569;">
+                        <b>Method:</b> {{ bill.payment_method }}<br>
+                        <b>Status:</b> {{ bill.payment_status }}<br>
+                        <b>Reference:</b> #BLL-{{ bill.id|stringformat:"04d" }}
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="45%">Product Specification</th>
+                <th width="15%" class="text-center">Quantity</th>
+                <th width="20%" class="text-right">Unit Price</th>
+                <th width="20%" class="text-right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr class="{% cycle 'row-odd' 'row-even' %}">
+                <td style="padding: 10px 15px;">
+                    <div style="font-weight: 500; color: #1e293b;">{{ item.product.name }}</div>
+                    <div style="font-size: 7pt; color: #888;">{{ item.product.category }}</div>
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-right">Rs. {{ item.price|floatformat:2 }}</td>
+                <td class="text-right"><b>Rs. {{ item.subtotal|floatformat:2 }}</b></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="total-box">
+        <span class="total-label">Grand Total Amount:</span><br>
+        <span class="total-amount">Rs. {{ bill.total_amount|floatformat:2 }}</span>
+    </div>
+
+    <div id="footerContent" style="text-align: center; font-size: 8pt; color: #999;">
+        Page <pdf:pagenumber> of <pdf:pagecount> | MALABAR HARDWARE CO. - DIGITAL INVOICE SYSTEM
+    </div>
+</body>
+</html>

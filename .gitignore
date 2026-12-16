@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.log
+/staticfiles/
+
+# Secrets. Never commit these.
+.env
+.env.*
+!.env.example
+
+# Uploaded files that are not part of the demo catalogue.
+# media/images/ IS tracked: it holds the product photos the seed data points at,
+# so a fresh clone has a working catalogue. If you add products through the
+# admin, commit the image deliberately or move MEDIA_ROOT to object storage.
+media/uploads/
+media/brands/
+media/tmp/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

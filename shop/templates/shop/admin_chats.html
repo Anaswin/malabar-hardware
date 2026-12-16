@@ -1,0 +1,443 @@
+{% extends 'shop/admin_base.html' %}
+{% load static %}
+
+{% block title %}Malabar Admin | Customer Chats{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 animate-fade-in">
+    <div class="row g-0 chat-wrapper-card">
+        <!-- LEFT: Active Chats List -->
+        <div class="col-lg-4 border-end chat-list-sidebar d-flex flex-column">
+            <div class="chat-search-header p-3">
+                <h5 class="fw-800 text-dark mb-3"><i class="bi bi-chat-dots-fill text-primary me-2"></i>Customer Chats</h5>
+                <div class="position-relative">
+                    <input type="text" id="chatSearchInput" class="form-control chat-search-control" placeholder="Search conversations...">
+                    <i class="bi bi-search position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+                </div>
+            </div>
+            
+            <div class="active-chats-container flex-grow-1 overflow-y-auto" id="activeChatsList">
+                {% if active_chats %}
+                    {% for chat in active_chats %}
+                        <div class="chat-user-item p-3 d-flex align-items-center gap-3 border-bottom" 
+                             data-customer-id="{{ chat.user.id }}" 
+                             data-username="{{ chat.user.username }}" 
+                             onclick="selectCustomer(this)">
+                            <div class="avatar-circle">
+                                {{ chat.user.username|slice:":2"|upper }}
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <h6 class="fw-700 text-dark mb-0 truncate-username">{{ chat.user.username }}</h6>
+                                    <span class="small text-muted chat-time">
+                                        {% if chat.last_message %}
+                                            {{ chat.last_message.date|date:"h:i A" }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <p class="small text-muted mb-0 text-truncate chat-preview">
+                                        {% if chat.last_message %}
+                                            {{ chat.last_message.message }}
+                                        {% else %}
+                                            No messages yet.
+                                        {% endif %}
+                                    </p>
+                                    {% if chat.unread_count > 0 %}
+                                        <span class="badge bg-danger rounded-pill unread-badge" id="unread-{{ chat.user.id }}">
+                                            {{ chat.unread_count }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-chat-left-dots fs-1 d-block mb-3"></i>
+                        <p class="mb-0">No active customer chats found.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT: Chat Box -->
+        <div class="col-lg-8 d-flex flex-column chat-box-area" id="chatBoxContainer">
+            <!-- Selected User Header -->
+            <div id="chatHeader" class="chat-header p-3 border-bottom d-none align-items-center gap-3">
+                <div class="avatar-circle header-avatar">
+                    ??
+                </div>
+                <div>
+                    <h6 class="fw-800 text-dark mb-0" id="headerUsername">Select a Customer</h6>
+                    <span class="small text-muted" id="headerEmail">Choose a conversation from the left to start.</span>
+                </div>
+                <div class="ms-auto">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="fetchMessages(true)" title="Refresh Chat">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Stream -->
+            <div class="messages-stream flex-grow-1 p-4" id="messagesStream">
+                <div class="chat-placeholder-view d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+                    <i class="bi bi-chat-square-dots-fill text-muted mb-3" style="font-size: 3.5rem; opacity: 0.3;"></i>
+                    <h5 class="fw-700">No Chat Selected</h5>
+                    <p class="small mb-0">Select a customer from the sidebar list to view conversation history and reply.</p>
+                </div>
+            </div>
+
+            <!-- Message Input Area -->
+            <div id="chatInputArea" class="chat-input-area p-3 border-top d-none">
+                <form id="adminChatForm" onsubmit="sendReply(event)">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="text" id="replyMessageInput" class="form-control message-input-control" 
+                               placeholder="Type a secure reply..." autocomplete="off">
+                        <button class="btn btn-primary btn-send-message px-4" type="submit">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ===== CHAT WORKSPACE ===== */
+    .chat-wrapper-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+        height: 78vh;
+        overflow: hidden;
+    }
+
+    .chat-list-sidebar {
+        height: 100%;
+        background: #f8fafc;
+    }
+
+    .chat-search-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .chat-search-control {
+        border-radius: 12px;
+        padding-left: 1rem;
+        padding-right: 2.5rem;
+        border: 1px solid #e2e8f0;
+        font-size: 0.85rem;
+        transition: all 0.3s;
+    }
+
+    .chat-search-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .avatar-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.95rem;
+        box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+    }
+
+    .header-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        font-size: 1.1rem;
+    }
+
+    .chat-user-item {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .chat-user-item:hover {
+        background: #f1f5f9;
+    }
+
+    .chat-user-item.active {
+        background: #e2e8f0;
+        border-left: 4px solid #3b82f6;
+    }
+
+    .truncate-username {
+        max-width: 140px;
+        overflow: hidden;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* ===== CHAT BOX AREA ===== */
+    .chat-box-area {
+        height: 100%;
+        background: #ffffff;
+    }
+
+    .chat-header {
+        background: #ffffff;
+        min-height: 70px;
+    }
+
+    .messages-stream {
+        background: #f1f5f9;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .chat-bubble {
+        max-width: 70%;
+        padding: 0.85rem 1.1rem;
+        border-radius: 16px;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        position: relative;
+        word-wrap: break-word;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    /* Incoming (Customer) */
+    .chat-bubble.incoming {
+        align-self: flex-start;
+        background: #ffffff;
+        color: #1e293b;
+        border-bottom-left-radius: 4px;
+        border: 1px solid #e2e8f0;
+    }
+
+    /* Outgoing (Admin) */
+    .chat-bubble.outgoing {
+        align-self: flex-end;
+        background: #3b82f6;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+
+    .bubble-meta {
+        font-size: 0.65rem;
+        margin-top: 0.35rem;
+        text-align: right;
+        opacity: 0.75;
+    }
+
+    .chat-input-area {
+        background: #ffffff;
+    }
+
+    .message-input-control {
+        border-radius: 14px !important;
+        border: 1px solid #e2e8f0;
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+
+    .message-input-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn-send-message {
+        border-top-right-radius: 14px !important;
+        border-bottom-right-radius: 14px !important;
+        background: #3b82f6;
+        border: none;
+        transition: all 0.3s;
+    }
+
+    .btn-send-message:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+    }
+
+    .fw-800 { font-weight: 800; }
+    .fw-700 { font-weight: 700; }
+</style>
+
+<script>
+    // Activate sidebar link
+    document.addEventListener("DOMContentLoaded", () => {
+        const activeLink = document.getElementById("nav-chats");
+        if (activeLink) activeLink.classList.add("active");
+    });
+
+    let currentCustomerId = null;
+    let pollInterval = null;
+
+    // Search filter
+    document.getElementById('chatSearchInput').addEventListener('keyup', function() {
+        const filter = this.value.toLowerCase();
+        const items = document.querySelectorAll('.chat-user-item');
+        
+        items.forEach(item => {
+            const username = item.getAttribute('data-username').toLowerCase();
+            if (username.includes(filter)) {
+                item.style.setProperty('display', 'flex', 'important');
+            } else {
+                item.style.setProperty('display', 'none', 'important');
+            }
+        });
+    });
+
+    let lastAdminMsgCount = 0;
+
+    function selectCustomer(element) {
+        // Toggle active styling
+        document.querySelectorAll('.chat-user-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        element.classList.add('active');
+
+        // Extract credentials
+        const customerId = element.getAttribute('data-customer-id');
+        const username = element.getAttribute('data-username');
+        
+        currentCustomerId = customerId;
+        lastAdminMsgCount = 0;
+
+        // Update header details
+        document.getElementById('headerUsername').innerText = username;
+        document.getElementById('headerEmail').innerText = `Customer ID: #${customerId}`;
+        document.querySelector('.header-avatar').innerText = username.substring(0, 2).toUpperCase();
+
+        // Reveal header and input panel
+        document.getElementById('chatHeader').classList.replace('d-none', 'd-flex');
+        document.getElementById('chatInputArea').classList.remove('d-none');
+
+        // Clear unread badge
+        const badge = document.getElementById(`unread-${customerId}`);
+        if (badge) badge.remove();
+
+        // Load conversation
+        fetchMessages(true);
+
+        // Reset polling interval
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(fetchMessages, 4000);
+    }
+
+    function fetchMessages(scroll = false) {
+        if (!currentCustomerId) return;
+
+        fetch(`/admin-chats/api/${currentCustomerId}/`)
+            .then(res => res.json())
+            .then(data => {
+                const stream = document.getElementById('messagesStream');
+                
+                const msgCount = data.messages.length;
+                const countChanged = (msgCount !== lastAdminMsgCount);
+                lastAdminMsgCount = msgCount;
+
+                // Render messages
+                let html = '';
+                data.messages.forEach(msg => {
+                    const bubbleType = msg.is_admin ? 'outgoing' : 'incoming';
+                    html += `
+                        <div class="chat-bubble ${bubbleType}">
+                            <div class="bubble-text">${escapeHtml(msg.message)}</div>
+                            <div class="bubble-meta">${msg.date}</div>
+                        </div>
+                    `;
+                });
+
+                if (data.messages.length === 0) {
+                    html = `
+                        <div class="chat-placeholder-view d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+                            <i class="bi bi-chat-quote mb-2" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                            <p class="small mb-0">No message history. Send a greeting to start chatting.</p>
+                        </div>
+                    `;
+                }
+
+                stream.innerHTML = html;
+
+                if (scroll || countChanged) {
+                    stream.scrollTop = stream.scrollHeight;
+                }
+            })
+            .catch(err => console.error("Error fetching messages:", err));
+    }
+
+    function sendReply(event) {
+        event.preventDefault();
+        const input = document.getElementById('replyMessageInput');
+        const text = input.value.trim();
+        
+        if (!text || !currentCustomerId) return;
+
+        // Optimistically clean input
+        input.value = '';
+
+        const csrfToken = document.querySelector('#adminChatForm [name=csrfmiddlewaretoken]').value;
+        fetch(`/admin-chats/api/${currentCustomerId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ message: text })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // Fetch & Scroll immediately
+                fetchMessages(true);
+                
+                // Update preview in sidebar
+                const userItem = document.querySelector(`.chat-user-item[data-customer-id="${currentCustomerId}"]`);
+                if (userItem) {
+                    const preview = userItem.querySelector('.chat-preview');
+                    const time = userItem.querySelector('.chat-time');
+                    if (preview) preview.innerText = text;
+                    if (time) time.innerText = "Just Now";
+                    // Move to top of active list
+                    const list = document.getElementById('activeChatsList');
+                    list.prepend(userItem);
+                }
+            } else {
+                alert("Failed to send message: " + (data.error || "Unknown error"));
+            }
+        })
+        .catch(err => {
+            console.error("Error sending reply:", err);
+            alert("Error sending message. Check connection.");
+        });
+    }
+
+    // Helper functions
+    function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Verify your address — Malabar Hardware Co.{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <div class="confirm" style="max-width: 480px;">
+        <h1 style="font-size: var(--fs-2xl);">Check your email</h1>
+        <p class="lede">We sent a short verification code to the email address on your order. Enter it below to
+            confirm the delivery address.</p>
+
+        <form method="post" class="panel" style="margin-top: var(--s4);">
+            {% csrf_token %}
+            <div class="field">
+                <label for="id_otp">Verification code</label>
+                <input class="input" id="id_otp" type="text" name="otp" inputmode="numeric" autocomplete="one-time-code"
+                    placeholder="0000" required autofocus style="letter-spacing: 0.4em; font-size: var(--fs-lg); text-align: center;">
+            </div>
+            <button class="btn-x block" type="submit">Confirm address</button>
+        </form>
+
+        <p class="hint" style="margin-top: var(--s4);">
+            No email set up? Codes are printed to the terminal when the site runs without email credentials.
+        </p>
+        <p style="margin-top: var(--s3);">
+            <a class="link-quiet" href="{% url 'checkout' %}"><i class="bi bi-arrow-left"></i> Back to checkout</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

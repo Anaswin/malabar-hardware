@@ -1,0 +1,71 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Your cart — Malabar Hardware Co.{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span class="sep">/</span>
+        <span>Cart</span>
+    </nav>
+
+    <div class="page-head">
+        <h1>Your cart</h1>
+        <p>{{ cart_count }} item{{ cart_count|pluralize }} held for you</p>
+    </div>
+
+    {% if cart %}
+    <div class="cart-layout">
+        <div class="panel">
+            {% for key, item in cart.items %}
+            <div class="line-item">
+                <a class="li-thumb" href="{% url 'product_detail' key %}">
+                    {% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}">{% endif %}
+                </a>
+                <div>
+                    <a class="li-name" href="{% url 'product_detail' key %}">{{ item.name }}</a>
+                    <div class="li-meta">₹{{ item.price|floatformat:"-2" }} each</div>
+                    <div class="li-foot">
+                        <div class="stepper">
+                            <a href="{% url 'decrease_cart' key %}" aria-label="One fewer {{ item.name }}"><i class="bi bi-dash"></i></a>
+                            <span class="q">{{ item.quantity }}</span>
+                            <a href="{% url 'increase_cart' key %}" aria-label="One more {{ item.name }}"><i class="bi bi-plus"></i></a>
+                        </div>
+                        <strong style="font-family: var(--font-display);">₹{{ item.total_item_price|floatformat:"-2" }}</strong>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="sticky-panel">
+            <div class="panel">
+                <div class="panel-head"><h2>Summary</h2></div>
+                <div class="summary-row"><span>Subtotal</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <div class="summary-row"><span>Delivery</span><span class="muted">Confirmed when we call</span></div>
+                <div class="summary-row"><span>Payment</span><span class="muted">Cash on delivery or at the counter</span></div>
+                <div class="summary-row total"><span>Total</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <a class="btn-x block" href="{% url 'checkout' %}" style="margin-top: var(--s4);">
+                    Continue to checkout <i class="bi bi-arrow-right"></i>
+                </a>
+                <a class="btn-x ghost block" href="{% url 'all_products' %}" style="margin-top: var(--s2);">
+                    Keep shopping
+                </a>
+                <p class="hint" style="margin-top: var(--s3);">
+                    <i class="bi bi-shield-check"></i> No card details are collected online.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty" style="margin-bottom: var(--s8);">
+        <i class="bi bi-bag"></i>
+        <h3>Your cart is empty</h3>
+        <p>Browse the catalogue and add what the job needs.</p>
+        <a class="btn-x" href="{% url 'all_products' %}">Browse products</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

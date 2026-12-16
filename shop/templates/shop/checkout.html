@@ -1,0 +1,143 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Checkout — Malabar Hardware Co.{% endblock %}
+
+{% block header_extra %}
+<style>
+    /* keep the floating chat launcher clear of the checkout form on small screens */
+    .chat-fab, .chat-panel { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span class="sep">/</span>
+        <a href="{% url 'view_cart' %}">Cart</a>
+        <span class="sep">/</span>
+        <span>Checkout</span>
+    </nav>
+
+    <div class="page-head">
+        <h1>Checkout</h1>
+        <p>{% if verified %}Confirm your order below.{% else %}Tell us where this is going.{% endif %}</p>
+    </div>
+
+    <div class="checkout-layout">
+        <div>
+            <form method="post" class="panel" style="margin-bottom: var(--s4);">
+                {% csrf_token %}
+                <div class="step-head">
+                    <span class="step-num">1</span>
+                    <h2>Delivery details</h2>
+                </div>
+
+                <div class="form-grid two">
+                    <div class="field">
+                        <label for="id_name">Full name</label>
+                        <input class="input" id="id_name" type="text" name="billing_name"
+                            value="{{ billing_name|default:'' }}" {% if verified %}readonly{% endif %} required>
+                    </div>
+                    <div class="field">
+                        <label for="id_email">Email</label>
+                        <input class="input" id="id_email" type="email" name="billing_email"
+                            value="{{ billing_email|default:'' }}" {% if verified %}readonly{% endif %} required>
+                    </div>
+                    <div class="field">
+                        <label for="id_phone">Phone</label>
+                        <input class="input" id="id_phone" type="tel" name="phone" inputmode="tel"
+                            value="{{ phone|default:'' }}" {% if verified %}readonly{% endif %} required>
+                    </div>
+                    <div class="field">
+                        <label for="id_location">Town or city</label>
+                        <input class="input" id="id_location" type="text" name="location"
+                            value="{{ location|default:'' }}" placeholder="Vadakara" {% if verified %}readonly{% endif %} required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="id_address">Delivery address</label>
+                    <textarea class="textarea" id="id_address" name="address" rows="3"
+                        placeholder="House name, street, landmark, PIN" {% if verified %}readonly{% endif %} required>{{ address|default:'' }}</textarea>
+                    <p class="hint">Include the house or building name so the delivery person can find you.</p>
+                </div>
+
+                {% if not verified %}
+                <button class="btn-x block" type="submit" name="send_otp">
+                    Send a verification code
+                </button>
+                <p class="hint" style="margin-top: var(--s2);">
+                    We email a short verification code before the order is placed.
+                </p>
+                {% else %}
+                <div class="alert-x success">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Address confirmed. Nothing has been charged.</span>
+                </div>
+                {% endif %}
+            </form>
+
+            {% if verified %}
+            <form method="post" class="panel">
+                {% csrf_token %}
+                <div class="step-head">
+                    <span class="step-num">2</span>
+                    <h2>How you will pay</h2>
+                </div>
+
+                <label class="pay-option">
+                    <input type="radio" name="payment" value="COD" checked>
+                    <span>
+                        <strong>Cash on delivery</strong>
+                        <span>Pay the delivery person when the order arrives. Nothing is charged now.</span>
+                    </span>
+                </label>
+                <label class="pay-option">
+                    <input type="radio" name="payment" value="Pay at store">
+                    <span>
+                        <strong>Reserve and pay at the counter</strong>
+                        <span>We hold the items and call you to confirm stock. Settle in store when you collect.</span>
+                    </span>
+                </label>
+
+                <div class="notice" style="margin: var(--s3) 0;">
+                    <i class="bi bi-shield-check"></i>
+                    <span>No card or UPI details are collected on this site. Payment happens in person, and a staff
+                        member marks the order paid once it is settled.</span>
+                </div>
+
+                <button class="btn-x block" type="submit" name="place_order">
+                    Place order
+                </button>
+                <p class="hint" style="margin-top: var(--s2);">
+                    By placing the order you agree to be contacted on the number above to arrange delivery.
+                </p>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="sticky-panel">
+            <div class="panel">
+                <div class="panel-head"><h2>Order summary</h2></div>
+                {% for key, item in cart.items %}
+                <div class="summary-row">
+                    <span>{{ item.name }} <span class="muted">× {{ item.quantity }}</span></span>
+                    <span>₹{{ item.total_item_price|floatformat:"-2" }}</span>
+                </div>
+                {% endfor %}
+                <div class="summary-row total"><span>Total</span><span>₹{{ total|floatformat:"-2" }}</span></div>
+                <a class="btn-x ghost block" href="{% url 'view_cart' %}" style="margin-top: var(--s4);">
+                    Edit cart
+                </a>
+                <p class="hint" style="margin-top: var(--s3);">
+                    Questions before you order? Call the counter on <a href="tel:+919000000000">+91 90000 00000</a>,
+                    Mon to Sat, 9am to 7pm.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

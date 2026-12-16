@@ -1,0 +1,61 @@
+{% load static %}
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="footer-grid">
+            <div>
+                <a class="brand" href="{% url 'home' %}">
+                    <img src="{% static 'images/malabar_logo.png' %}" alt="">
+                    <span class="brand-name">Malabar<small>Hardware Co.</small></span>
+                </a>
+                <p style="margin-top: var(--s3); max-width: 34ch;">
+                    Pipes, fittings, sanitary ware, electricals and tools for homes and building sites across
+                    Vadakara and Kozhikode district.
+                </p>
+                <div class="newsletter-inline">
+                    <form method="post" action="{% url 'subscribe_newsletter' %}" style="display:flex; gap:var(--s2); width:100%;">
+                        {% csrf_token %}
+                        <label class="sr-only" for="newsletterEmail">Email address</label>
+                        <input id="newsletterEmail" type="email" name="email" placeholder="Email for stock updates" required>
+                        <button type="submit">Join</button>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <h4>Shop</h4>
+                <ul>
+                    <li><a href="{% url 'category_products' 'Plumbing' %}">Plumbing</a></li>
+                    <li><a href="{% url 'category_products' 'Sanitary' %}">Sanitary ware</a></li>
+                    <li><a href="{% url 'category_products' 'Electrical' %}">Electrical</a></li>
+                    <li><a href="{% url 'category_products' 'Hardware' %}">Hardware</a></li>
+                    <li><a href="{% url 'category_products' 'Storage' %}">Water storage</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Support</h4>
+                <ul>
+                    <li><a href="{% url 'my_orders' %}">Your orders</a></li>
+                    <li><a href="{% url 'view_cart' %}">Your cart</a></li>
+                    <li><a href="{% url 'forgot_password' %}">Reset password</a></li>
+                    <li><a href="{% url 'home' %}#contact">Delivery and returns</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Visit the counter</h4>
+                <ul>
+                    <li>1 Sample Complex, Market Road<br>Vadakara, Kerala 673101</li>
+                    <li><a href="tel:+919000000000">+91 90000 00000</a></li>
+                    <li><a href="mailto:hello@malabarhardware.example.com">hello@malabarhardware.example.com</a></li>
+                    <li>Mon–Sat, 9am – 7pm</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span>&copy; {% now "Y" %} Malabar Hardware Co. All rights reserved.</span>
+            <span>Sample project. Prices and stock are demo data.</span>
+        </div>
+    </div>
+</footer>

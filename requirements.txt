@@ -1,0 +1,15 @@
+# Core framework
+Django==5.2.10
+
+# Image handling for product photos (ImageField)
+Pillow==12.1.0
+
+# HTML-to-PDF for invoices and the admin sales reports
+xhtml2pdf==0.2.17
+
+# Razorpay SDK. Keys are configured but no view calls the gateway yet,
+# so online payment is a mock. See README.
+razorpay==2.0.0
+
+# Optional: loads a local .env file so settings can read os.environ.
+python-dotenv==1.2.1

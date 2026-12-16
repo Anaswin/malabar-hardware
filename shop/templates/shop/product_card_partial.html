@@ -1,0 +1,32 @@
+{% load static %}
+<article class="p-card">
+    <a class="thumb" href="{% url 'product_detail' product.id %}" aria-label="{{ product.name }}">
+        {% if product.is_offer and product.offer_percent %}
+        <span class="badge-x accent flag">-{{ product.offer_percent }}%</span>
+        {% endif %}
+        {% if product.image %}
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}
+        <img src="{% static 'images/favicon.png' %}" alt="" loading="lazy">
+        {% endif %}
+    </a>
+    <div class="body">
+        <span class="brand-line">{{ product.brand.name|default:"Malabar" }}</span>
+        <a class="name" href="{% url 'product_detail' product.id %}">{{ product.name }}</a>
+        <div class="foot">
+            <span class="price">
+                &#8377;{{ product.get_offer_price|floatformat:"-2" }}
+                {% if product.is_offer and product.offer_percent %}<s>&#8377;{{ product.price|floatformat:"-2" }}</s>{% endif %}
+            </span>
+            <a class="add" href="{% url 'add_to_cart' product.id %}"
+                aria-label="Add {{ product.name }} to cart" title="Add to cart">
+                <i class="bi bi-plus-lg"></i>
+            </a>
+        </div>
+        {% if product.stock <= 0 %}
+        <span class="stock-line">Out of stock</span>
+        {% elif product.stock <= 3 %}
+        <span class="stock-line">Only {{ product.stock }} left</span>
+        {% endif %}
+    </div>
+</article>

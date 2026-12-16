@@ -1,0 +1,273 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* ===== PROFILE CUSTOM ===== */
+    .profile-header-card {
+        background: white;
+        border-radius: 30px;
+        padding: 3rem;
+        box-shadow: var(--card-shadow);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .profile-header-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: linear-gradient(to right, var(--primary), var(--accent-color));
+    }
+
+    .profile-avatar-large {
+        width: 100px;
+        height: 100px;
+        border-radius: 24px;
+        background: #f1f5f9;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-box-modern {
+        background: #f8fafc;
+        border-radius: 20px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: var(--transition-smooth);
+        border: 1px solid #f1f5f9;
+        height: 100%;
+    }
+
+    .stat-box-modern:hover {
+        transform: translateY(-5px);
+        background: white;
+        box-shadow: var(--card-shadow);
+        border-color: var(--accent-color);
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        background: white;
+        color: var(--primary);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin: 0 auto 1rem;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .info-list-group {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .info-list-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .info-list-item:last-child {
+        border-bottom: none;
+    }
+
+    .info-icon-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .info-content {
+        flex-grow: 1;
+    }
+
+    .info-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.1rem;
+    }
+
+    .info-value {
+        font-weight: 700;
+        color: var(--text-dark);
+        font-size: 1rem;
+    }
+
+    .btn-profile-action {
+        padding: 0.75rem 1.5rem;
+        border-radius: 14px;
+        font-weight: 700;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Profile Header -->
+        <div class="profile-header-card">
+            <div class="row align-items-center g-4">
+                <div class="col-md-auto">
+                    <div class="profile-avatar-large">
+                        {{ request.user.username|slice:":1"|upper }}
+                    </div>
+                </div>
+                <div class="col-md">
+                    <h2 class="fw-800 text-dark mb-1">{{ request.user.username|title }}</h2>
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-calendar-event me-2"></i>Member since {{ request.user.date_joined|date:"F Y" }}
+                    </p>
+                </div>
+                <div class="col-md-auto text-md-end">
+                    <a href="{% url 'edit_profile' %}" class="btn btn-primary btn-profile-action">
+                        <i class="bi bi-pencil-square"></i> Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="stat-box-modern">
+                    <div class="stat-icon">
+                        <i class="bi bi-bag-check-fill"></i>
+                    </div>
+                    <div class="h3 fw-800 text-primary mb-1">{{ order_count }}</div>
+                    <div class="text-muted small fw-700 text-uppercase">Total Orders</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-box-modern">
+                    <div class="stat-icon">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="h3 fw-800 text-dark mb-1">{{ request.user.last_login|date:"d M" }}</div>
+                    <div class="text-muted small fw-700 text-uppercase">Last Session</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-box-modern">
+                    <div class="stat-icon">
+                        <i class="bi bi-shield-check-fill text-success"></i>
+                    </div>
+                    <div class="h3 fw-800 text-success mb-1">
+                        {% if request.user.is_active %}Verified{% else %}Pending{% endif %}
+                    </div>
+                    <div class="text-muted small fw-700 text-uppercase">Account Status</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+
+
+            <!-- Contact Info -->
+            <div class="col-lg-7">
+                <div class="checkout-card p-4">
+                    <h5 class="fw-800 mb-4"><i class="bi bi-person-lines-fill text-primary me-2"></i>Personal
+                        Information</h5>
+                    <div class="info-list-group">
+                        <div class="info-list-item">
+                            <div class="info-icon-circle">
+                                <i class="bi bi-envelope-at"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">Email Address</div>
+                                <div class="info-value">{{ request.user.email }}</div>
+                            </div>
+                        </div>
+                        <div class="info-list-item">
+                            <div class="info-icon-circle">
+                                <i class="bi bi-phone"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">Phone Number</div>
+                                <div class="info-value">
+                                    {% if customer and customer.phone %}
+                                    {{ customer.phone }}
+                                    {% else %}
+                                    Not provided
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-list-item">
+                            <div class="info-icon-circle">
+                                <i class="bi bi-geo-alt"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">Primary Address</div>
+                                <div class="info-value">
+                                    {% if customer and customer.address %}
+                                    {{ customer.address }}
+                                    {% else %}
+                                    Not provided
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="col-lg-5">
+                <div class="checkout-card p-4">
+                    <h5 class="fw-800 mb-4"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Actions
+                    </h5>
+                    <div class="d-flex flex-column gap-3">
+                        <a href="{% url 'my_orders' %}"
+                            class="btn btn-outline-dark btn-profile-action w-100 flex-column align-items-center py-4 text-center">
+                            <i class="bi bi-box-seam fs-3 mb-2"></i>
+                            <span>Track & History</span>
+                        </a>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <a href="{% url 'view_cart' %}"
+                                    class="btn btn-outline-primary btn-profile-action w-100 justify-content-center">
+                                    <i class="bi bi-cart3"></i> Cart
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{% url 'logout' %}"
+                                    class="btn btn-outline-danger btn-profile-action w-100 justify-content-center">
+                                    <i class="bi bi-box-arrow-right"></i> Logout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Malabar Hardware Co. — Pipes, sanitary ware and tools{% endblock %}</title>
+    <meta name="description"
+        content="{% block description %}Trade supplier of pipes, fittings, sanitary ware, electricals and tools in Vadakara, Kerala.{% endblock %}">
+
+    {% load static %}
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/site.css' %}" rel="stylesheet">
+    {% block header_extra %}{% endblock %}
+</head>
+
+<body class="site">
+
+    <header class="site-header">
+        <div class="wrap">
+            <div class="bar">
+                <a class="brand" href="{% url 'home' %}">
+                    <img src="{% static 'images/malabar_logo.png' %}" alt="">
+                    <span class="brand-name">Malabar<small>Hardware Co.</small></span>
+                </a>
+
+                <nav class="nav-main" aria-label="Main">
+                    <a href="{% url 'all_products' %}">Products</a>
+                    <a href="{% url 'category_products' 'Sanitary' %}" class="nav-opt">Sanitary</a>
+                    <a href="{% url 'category_products' 'Plumbing' %}" class="nav-opt">Plumbing</a>
+                    <a href="{% url 'category_products' 'Electrical' %}" class="nav-opt">Electrical</a>
+                    <a href="{% url 'home' %}#contact">Contact</a>
+                </nav>
+
+                <div class="header-tools">
+                    <a class="icon-btn hide-xs" href="{% url 'all_products' %}" aria-label="Search products">
+                        <i class="bi bi-search"></i>
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a class="icon-btn" href="{% url 'profile' %}" aria-label="Your account">
+                        <i class="bi bi-person"></i>
+                    </a>
+                    {% else %}
+                    <a class="icon-btn" href="{% url 'signin' %}" aria-label="Sign in">
+                        <i class="bi bi-person"></i>
+                    </a>
+                    {% endif %}
+                    <a class="icon-btn" href="{% url 'view_cart' %}" aria-label="Cart">
+                        <i class="bi bi-bag"></i>
+                        {% if cart_count %}<span class="cart-count">{{ cart_count }}</span>{% endif %}
+                    </a>
+                    <a class="btn-x sm header-cta" href="{% url 'all_products' %}">Shop all</a>
+                    <button class="icon-btn menu-toggle" type="button" id="menuToggle" aria-label="Menu"
+                        aria-expanded="false" aria-controls="mobileMenu">
+                        <i class="bi bi-list"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mobile-menu" id="mobileMenu">
+            <div class="wrap">
+                <div class="mm-label">Shop</div>
+                <a href="{% url 'all_products' %}">All products</a>
+                <a href="{% url 'category_products' 'Plumbing' %}">Plumbing</a>
+                <a href="{% url 'category_products' 'Sanitary' %}">Sanitary ware</a>
+                <a href="{% url 'category_products' 'Electrical' %}">Electrical</a>
+                <a href="{% url 'category_products' 'Hardware' %}">Hardware</a>
+                <a href="{% url 'category_products' 'Storage' %}">Water storage</a>
+                <div class="mm-label">Account</div>
+                {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">Your account</a>
+                <a href="{% url 'my_orders' %}">Your orders</a>
+                <a href="{% url 'logout' %}">Sign out</a>
+                {% else %}
+                <a href="{% url 'signin' %}">Sign in</a>
+                <a href="{% url 'signup' %}">Create an account</a>
+                {% endif %}
+                <a href="{% url 'home' %}#contact">Contact us</a>
+            </div>
+        </div>
+    </header>
+
+    {% if messages %}
+    <div class="wrap" style="padding-top: var(--s4);">
+        {% for message in messages %}
+        <div class="alert-x {{ message.tags }}">
+            <i class="bi bi-info-circle"></i><span>{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include 'shop/footer.html' %}
+
+    {% if user.is_authenticated %}
+    <button class="chat-fab" type="button" id="chatFab" aria-label="Open support chat">
+        <i class="bi bi-chat-dots"></i>
+    </button>
+    <div class="chat-panel" id="chatPanel" role="dialog" aria-label="Support chat">
+        <header>
+            <div>
+                <strong>Malabar support</strong>
+                <span><i class="bi bi-circle-fill" style="font-size:6px;vertical-align:middle;"></i> Online</span>
+            </div>
+            <button class="icon-btn" type="button" id="chatClose" aria-label="Close chat"><i class="bi bi-x-lg"></i></button>
+        </header>
+        <div class="chat-body" id="chatBody"></div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+            <input type="text" id="chatInput" placeholder="Ask about an order or a product" maxlength="500">
+            <button type="submit" aria-label="Send"><i class="bi bi-arrow-up"></i></button>
+        </form>
+    </div>
+
+    <script>
+        (function () {
+            const fab = document.getElementById('chatFab');
+            const panel = document.getElementById('chatPanel');
+            const close = document.getElementById('chatClose');
+            const body = document.getElementById('chatBody');
+            const form = document.getElementById('chatForm');
+            const input = document.getElementById('chatInput');
+            let lastCount = -1;
+
+            function esc(s) {
+                const d = document.createElement('div');
+                d.textContent = s == null ? '' : s;
+                return d.innerHTML;
+            }
+
+            function render(messages) {
+                if (!messages.length) {
+                    body.innerHTML = '<div class="bubble in">Hello. Ask us about a product, a delivery or an order and we will reply here.</div>';
+                    return;
+                }
+                body.innerHTML = messages.map(function (m) {
+                    return '<div class="bubble ' + (m.is_admin ? 'in' : 'out') + '">' +
+                        esc(m.message).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>') +
+                        '<span class="meta">' + esc(m.date) + '</span></div>';
+                }).join('');
+                body.scrollTop = body.scrollHeight;
+            }
+
+            function load() {
+                fetch('{% url "customer_chat_api" %}', { headers: { 'X-Requested-With': 'fetch' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        const n = (d.messages || []).length;
+                        if (n !== lastCount) { lastCount = n; render(d.messages || []); }
+                    })
+                    .catch(function () { });
+            }
+
+            fab.addEventListener('click', function () {
+                panel.classList.toggle('open');
+                if (panel.classList.contains('open')) { load(); input.focus(); }
+            });
+            close.addEventListener('click', function () { panel.classList.remove('open'); });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const text = input.value.trim();
+                if (!text) return;
+                input.value = '';
+                fetch('{% url "customer_chat_api" %}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || '' },
+                    body: JSON.stringify({ message: text })
+                }).then(load).catch(function () { });
+            });
+
+            function getCookie(name) {
+                const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+                return v ? v.pop() : '';
+            }
+
+            setInterval(function () { if (panel.classList.contains('open')) load(); }, 6000);
+        })();
+    </script>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const t = document.getElementById('menuToggle');
+            const m = document.getElementById('mobileMenu');
+            if (!t || !m) return;
+            t.addEventListener('click', function () {
+                const open = m.classList.toggle('open');
+                t.setAttribute('aria-expanded', open ? 'true' : 'false');
+                t.innerHTML = open ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
+            });
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

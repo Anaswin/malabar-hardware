@@ -1,0 +1,481 @@
+{% extends 'shop/admin_base.html' %}
+{% load static %}
+
+{% block title %}Malabar admin — Overview{% endblock %}
+
+{% block content %}
+<style>
+    .dash-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .dash-head h1 {
+        font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+        margin: 0 0 0.15rem;
+    }
+
+    .dash-head p {
+        margin: 0;
+        color: var(--ink-3);
+        font-size: 0.85rem;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    @media (min-width: 900px) {
+        .kpi-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+        }
+    }
+
+    .kpi {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.85rem 0.95rem;
+    }
+
+    .kpi .label {
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        font-weight: 600;
+    }
+
+    .kpi .num {
+        font-family: var(--font-display);
+        font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0.2rem 0 0.15rem;
+        line-height: 1.1;
+    }
+
+    .kpi .note {
+        font-size: 0.75rem;
+        color: var(--ink-3);
+    }
+
+    .kpi.accent {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+    }
+
+    .kpi.accent .label {
+        color: rgba(255, 255, 255, 0.55);
+    }
+
+    .kpi.accent .num {
+        color: #fff;
+    }
+
+    .kpi.accent .note {
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: start;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    @media (min-width: 1100px) {
+        .cols {
+            grid-template-columns: 1.1fr 1fr 1fr;
+            gap: 1rem;
+        }
+    }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.95rem;
+        min-width: 0;
+    }
+
+    .card h2 {
+        font-size: 0.95rem;
+        margin: 0 0 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .card h2 a {
+        font-family: var(--font-body);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--accent);
+    }
+
+    .bar-row {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr) 2rem;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.28rem 0;
+        font-size: 0.82rem;
+    }
+
+    .bar-row .name {
+        color: var(--ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .bar-track {
+        height: 7px;
+        border-radius: 99px;
+        background: var(--surface-3);
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        border-radius: 99px;
+        background: var(--accent);
+    }
+
+    .bar-fill.grey {
+        background: #b9b3a9;
+    }
+
+    .bar-row .n {
+        text-align: right;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .mini-list {
+        display: grid;
+        gap: 0.4rem;
+    }
+
+    .mini-item {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.82rem;
+        min-width: 0;
+    }
+
+    .mini-item:last-child {
+        border-bottom: 0;
+    }
+
+    .mini-item img {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 3px;
+        background: #fff;
+        flex: 0 0 34px;
+    }
+
+    .mini-item .t {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .mini-item .t b {
+        display: block;
+        font-weight: 600;
+        font-size: 0.82rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mini-item .t span {
+        font-size: 0.72rem;
+        color: var(--ink-3);
+    }
+
+    .pill {
+        display: inline-block;
+        padding: 0.12rem 0.45rem;
+        border-radius: 99px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .pill.warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+    }
+
+    .pill.bad {
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .pill.ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+    }
+
+    .pill.neutral {
+        background: var(--surface-3);
+        color: var(--ink-2);
+    }
+
+    .tbl-wrap {
+        overflow-x: auto;
+    }
+
+    table.dash {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+        min-width: 520px;
+    }
+
+    table.dash th {
+        text-align: left;
+        font-size: 0.66rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        font-weight: 600;
+        padding: 0 0.6rem 0.5rem;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+    }
+
+    table.dash td {
+        padding: 0.55rem 0.6rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+    }
+
+    table.dash tr:last-child td {
+        border-bottom: 0;
+    }
+
+    table.dash .who {
+        font-weight: 600;
+    }
+
+    table.dash .sub {
+        display: block;
+        color: var(--ink-3);
+        font-size: 0.72rem;
+    }
+
+    .quick {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 640px) {
+        .quick {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .quick a {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 0.7rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .quick a:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    .quick i {
+        color: var(--accent);
+    }
+</style>
+
+<div class="dash-head">
+    <div>
+        <h1>Store overview</h1>
+        <p>Everything happening at the counter right now.</p>
+    </div>
+    <div class="quick">
+        <a href="{% url 'add_product' %}"><i class="bi bi-plus-lg"></i> Add product</a>
+        <a href="{% url 'admin_walkin_customers' %}"><i class="bi bi-bag-check"></i> Walk-in sale</a>
+        <a href="{% url 'admin_orders' %}"><i class="bi bi-cart-check"></i> Orders</a>
+        <a href="{% url 'admin_sales_report' %}"><i class="bi bi-file-earmark-text"></i> Reports</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi accent">
+        <div class="label">Revenue booked</div>
+        <div class="num">₹{{ total_revenue|floatformat:"0" }}</div>
+        <div class="note">{{ total_orders }} order{{ total_orders|pluralize }} on record</div>
+    </div>
+    <div class="kpi">
+        <div class="label">Orders</div>
+        <div class="num">{{ total_orders }}</div>
+        <div class="note">{{ placed_orders }} waiting to be packed</div>
+    </div>
+    <div class="kpi">
+        <div class="label">Customers</div>
+        <div class="num">{{ total_customers }}</div>
+        <div class="note">{{ total_subscribers }} newsletter subscriber{{ total_subscribers|pluralize }}</div>
+    </div>
+    <div class="kpi">
+        <div class="label">Catalogue</div>
+        <div class="num">{{ total_products }}</div>
+        <div class="note">{{ low_stock_products|length }} item{{ low_stock_products|length|pluralize }} low on stock</div>
+    </div>
+</div>
+
+<div class="cols">
+    <div class="card">
+        <h2>Fulfilment <a href="{% url 'admin_orders' %}">Open orders</a></h2>
+        {% with total=total_orders|default:1 %}
+        <div class="bar-row">
+            <span class="name">Placed</span>
+            <span class="bar-track"><span class="bar-fill"
+                    style="width: {% widthratio placed_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ placed_orders }}</span>
+        </div>
+        <div class="bar-row">
+            <span class="name">Packed</span>
+            <span class="bar-track"><span class="bar-fill"
+                    style="width: {% widthratio packed_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ packed_orders }}</span>
+        </div>
+        <div class="bar-row">
+            <span class="name">Shipped</span>
+            <span class="bar-track"><span class="bar-fill"
+                    style="width: {% widthratio shipped_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ shipped_orders }}</span>
+        </div>
+        <div class="bar-row">
+            <span class="name">Out for delivery</span>
+            <span class="bar-track"><span class="bar-fill"
+                    style="width: {% widthratio out_for_delivery_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ out_for_delivery_orders }}</span>
+        </div>
+        <div class="bar-row">
+            <span class="name">Delivered</span>
+            <span class="bar-track"><span class="bar-fill grey"
+                    style="width: {% widthratio delivered_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ delivered_orders }}</span>
+        </div>
+        <div class="bar-row">
+            <span class="name">Cancelled</span>
+            <span class="bar-track"><span class="bar-fill grey"
+                    style="width: {% widthratio cancelled_orders total 100 %}%; display:block;"></span></span>
+            <span class="n">{{ cancelled_orders }}</span>
+        </div>
+        {% endwith %}
+    </div>
+
+    <div class="card">
+        <h2>Low stock <a href="{% url 'admin_products' %}">Restock</a></h2>
+        <div class="mini-list">
+            {% for p in low_stock_products|slice:":6" %}
+            <div class="mini-item">
+                {% if p.image %}<img src="{{ p.image.url }}" alt="">{% endif %}
+                <div class="t">
+                    <b>{{ p.name }}</b>
+                    <span>{{ p.brand.name|default:"—" }}</span>
+                </div>
+                <span class="pill {% if p.stock <= 0 %}bad{% else %}warn{% endif %}">{{ p.stock }} left</span>
+            </div>
+            {% empty %}
+            <p style="color: var(--ink-3); font-size: 0.82rem; margin: 0;">Every line is above the low-stock
+                threshold.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Active offers <a href="{% url 'admin_offers' %}">Manage</a></h2>
+        <div class="mini-list">
+            {% for p in offer_products|slice:":6" %}
+            <div class="mini-item">
+                {% if p.image %}<img src="{{ p.image.url }}" alt="">{% endif %}
+                <div class="t">
+                    <b>{{ p.name }}</b>
+                    <span>₹{{ p.get_offer_price|floatformat:"-2" }} from ₹{{ p.price|floatformat:"-2" }}</span>
+                </div>
+                <span class="pill ok">-{{ p.offer_percent }}%</span>
+            </div>
+            {% empty %}
+            <p style="color: var(--ink-3); font-size: 0.82rem; margin: 0;">No offers running. Start one from the
+                offers page.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Recent orders <a href="{% url 'admin_orders' %}">See all</a></h2>
+    <div class="tbl-wrap">
+        <table class="dash">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Placed</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td><b>#MH{{ o.id }}</b></td>
+                    <td>
+                        <span class="who">{% if o.customer %}{{ o.customer.user.get_full_name|default:o.customer.user.username }}{% elif o.walkin_customer %}{{ o.walkin_customer.name }}{% else %}{{ o.billing_name|default:"Guest" }}{% endif %}</span>
+                        <span class="sub">{{ o.billing_phone|default:"" }}</span>
+                    </td>
+                    <td>{{ o.created_at|date:"j M" }}</td>
+                    <td>₹{{ o.total_amount|floatformat:"-2" }}</td>
+                    <td>
+                        <span class="pill {% if o.payment_status == 'Paid' %}ok{% else %}warn{% endif %}">{{ o.payment_status }}</span>
+                    </td>
+                    <td>
+                        <span class="pill {% if o.order_status == 'Delivered' %}ok{% elif o.order_status == 'Cancelled' %}bad{% else %}neutral{% endif %}">{{ o.order_status }}</span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="color: var(--ink-3);">No orders yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

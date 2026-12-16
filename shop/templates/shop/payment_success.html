@@ -1,0 +1,68 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Order placed — Malabar Hardware Co.{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <div class="confirm">
+        <span class="confirm-tick"><i class="bi bi-check2"></i></span>
+        <h1>Order placed</h1>
+        <p class="lede">
+            {% if bill %}
+            Order <strong>#MH{{ bill.id }}</strong> is with the counter. Nothing has been charged.
+            {% else %}
+            Your order is with the counter. Nothing has been charged.
+            {% endif %}
+        </p>
+
+        {% if bill %}
+        <div class="order-box">
+            <div class="row-between" style="margin-bottom: var(--s3);">
+                <strong>Order #MH{{ bill.id }}</strong>
+                <span class="badge-x {% if bill.payment_status == 'Paid' %}ok{% else %}warn{% endif %}">
+                    {{ bill.payment_status }}
+                </span>
+            </div>
+            {% for item in bill.items.all %}
+            <div class="summary-row">
+                <span>{{ item.product.name }} <span class="muted">× {{ item.quantity }}</span></span>
+                <span>₹{{ item.subtotal|floatformat:"-2" }}</span>
+            </div>
+            {% endfor %}
+            <div class="summary-row total">
+                <span>Total</span>
+                <span>₹{{ bill.total_amount|floatformat:"-2" }}</span>
+            </div>
+            <div class="summary-row" style="padding-top: var(--s2);">
+                <span class="muted">Paying by</span>
+                <span>{{ bill.payment_method }}</span>
+            </div>
+            {% if bill.billing_address %}
+            <div class="summary-row">
+                <span class="muted">Delivering to</span>
+                <span style="text-align: right; max-width: 60%;">{{ bill.billing_address }}</span>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <h2 style="font-size: var(--fs-lg); margin-top: var(--s5);">What happens next</h2>
+        <ol class="next-steps">
+            <li><span class="n">1</span><span>We check the stock against the shelf and call you on the number you gave us.</span></li>
+            <li><span class="n">2</span><span>We confirm the delivery day. Vadakara and Kozhikode district is usually 2–3 days.</span></li>
+            <li><span class="n">3</span><span>You pay the driver on delivery, or settle at the counter if you chose to collect.</span></li>
+        </ol>
+
+        <div class="notice" style="margin-top: var(--s4);">
+            <i class="bi bi-shield-check"></i>
+            <span>This is a demo shop. No payment is taken online and no card details were collected.</span>
+        </div>
+
+        <div style="display: grid; gap: var(--s2); margin-top: var(--s5);">
+            <a class="btn-x" href="{% url 'my_orders' %}">View your orders</a>
+            <a class="btn-x ghost" href="{% url 'all_products' %}">Keep shopping</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

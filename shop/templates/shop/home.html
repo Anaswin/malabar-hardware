@@ -1,0 +1,215 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Malabar Hardware Co. — Pipes, sanitary ware and tools in Vadakara{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-media">
+        <img src="{% static 'images/project_hero.png' %}" alt="">
+    </div>
+    <div class="wrap">
+        <div class="hero-inner">
+            <p class="eyebrow" style="color:#e9c8b6;">Trade supplier &middot; Vadakara, Kerala</p>
+            <h1>Everything for the build, <em>under one roof.</em></h1>
+            <p>Pipes and fittings, sanitary ware, wiring and hand tools from the brands your plumber already asks
+                for. Stock held at the counter, delivered across Kozhikode district.</p>
+            <div class="hero-actions">
+                <a class="btn-x" href="{% url 'all_products' %}">Browse the catalogue</a>
+                <a class="btn-x ghost" href="#contact">Visit the counter</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="trust">
+    <div class="wrap">
+        <div class="trust-grid">
+            <div class="trust-item">
+                <i class="bi bi-box-seam"></i>
+                <div><strong>Stock on the shelf</strong><span>Counts shown live from the shop floor</span></div>
+            </div>
+            <div class="trust-item">
+                <i class="bi bi-truck"></i>
+                <div><strong>Local delivery</strong><span>Vadakara and Kozhikode district</span></div>
+            </div>
+            <div class="trust-item">
+                <i class="bi bi-receipt"></i>
+                <div><strong>Trade pricing</strong><span>Contractor rates on bulk orders</span></div>
+            </div>
+            <div class="trust-item">
+                <i class="bi bi-person-check"></i>
+                <div><strong>Advice at the counter</strong><span>Take-offs and material estimates</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Shop by department</p>
+                <h2>Five departments, one counter</h2>
+            </div>
+            <a class="link-more" href="{% url 'all_products' %}">All products <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <div class="tile-grid">
+            <a class="tile" href="{% url 'category_products' 'Plumbing' %}">
+                <i class="bi bi-droplet tile-icon"></i>
+                <h3>Plumbing</h3>
+                <span>CPVC, PVC, brass valves, tanks</span>
+            </a>
+            <a class="tile" href="{% url 'category_products' 'Sanitary' %}">
+                <i class="bi bi-water tile-icon"></i>
+                <h3>Sanitary</h3>
+                <span>Basins, closets, taps, showers</span>
+            </a>
+            <a class="tile" href="{% url 'category_products' 'Electrical' %}">
+                <i class="bi bi-lightning-charge tile-icon"></i>
+                <h3>Electrical</h3>
+                <span>Wires, switches, cable, boards</span>
+            </a>
+            <a class="tile" href="{% url 'category_products' 'Hardware' %}">
+                <i class="bi bi-tools tile-icon"></i>
+                <h3>Hardware</h3>
+                <span>Drills, hand tools, fasteners</span>
+            </a>
+            <a class="tile" href="{% url 'category_products' 'Storage' %}">
+                <i class="bi bi-archive tile-icon"></i>
+                <h3>Storage</h3>
+                <span>Overhead and underground tanks</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section" style="background: var(--surface); border-block: 1px solid var(--line);">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">In stock now</p>
+                <h2>Popular this month</h2>
+            </div>
+            <a class="link-more" href="{% url 'all_products' %}">See everything <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <div class="product-grid">
+            {% for product in featured_products %}
+            {% include 'shop/product_card_partial.html' %}
+            {% empty %}
+            <div class="empty" style="grid-column: 1 / -1;">
+                <i class="bi bi-box"></i>
+                <p>No products yet. Run <code>python manage.py seed_demo</code> to load the demo catalogue.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="split">
+            <div class="split-media">
+                <img src="{% static 'images/about_dark.png' %}" alt="Bathroom fittings on display at the counter">
+            </div>
+            <div>
+                <p class="eyebrow">Why buy from us</p>
+                <h2>Thirty years of knowing what the job needs</h2>
+                <p class="lede">We stock what actually gets used on site: the sizes, the fittings and the brands that
+                    last. If we do not have it, we will tell you where to get it.</p>
+                <div class="value-list">
+                    <div class="value-item">
+                        <i class="bi bi-check2-circle"></i>
+                        <div><strong>Real stock counts</strong><span>What the website shows is what is on the shelf.</span></div>
+                    </div>
+                    <div class="value-item">
+                        <i class="bi bi-check2-circle"></i>
+                        <div><strong>Brands that are specified</strong><span>Jaquar, Hindware, Parryware, Astral, Polycab, Bosch.</span></div>
+                    </div>
+                    <div class="value-item">
+                        <i class="bi bi-check2-circle"></i>
+                        <div><strong>Pay on delivery or at the counter</strong><span>No card details online. Settle when you have the goods.</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="contact" style="padding-top: 0;">
+    <div class="wrap">
+        <div class="contact-block">
+            <div class="contact-inner">
+                <div class="contact-info">
+                    <p class="eyebrow" style="color:#e9c8b6;">Get in touch</p>
+                    <h2>Plan the job with us</h2>
+                    <p class="lede">Send a material list, or bring your plan to the counter. We will price it and tell
+                        you what is in stock.</p>
+                    <div class="contact-actions">
+                        <a class="btn-x accent" href="tel:+919000000000">
+                            <i class="bi bi-telephone"></i> Call the counter
+                        </a>
+                        <a class="btn-x on-dark" href="mailto:hello@malabarhardware.example.com?subject=Material%20list">
+                            <i class="bi bi-envelope"></i> Email your list
+                        </a>
+                    </div>
+                    <ul class="contact-points">
+                        <li><i class="bi bi-check2"></i> Bring sizes, quantities and the brand you want</li>
+                        <li><i class="bi bi-check2"></i> We quote the full list and hold the stock</li>
+                        <li><i class="bi bi-check2"></i> Delivery across Vadakara and Kozhikode district</li>
+                    </ul>
+                </div>
+
+                <div class="contact-panel">
+                    <div class="contact-panel-head">
+                        <span class="panel-icon"><i class="bi bi-shop"></i></span>
+                        <div>
+                            <strong>The counter</strong>
+                            <span>Walk in, or call before you come.</span>
+                        </div>
+                    </div>
+
+                    <div class="contact-rows">
+                        <div class="contact-row address-row">
+                            <i class="bi bi-geo-alt"></i>
+                            <div>
+                                <div class="k">Address</div>
+                                <div class="v">1 Sample Complex, Market Road,<br>Vadakara, Kerala 673101</div>
+                            </div>
+                        </div>
+                        <div class="contact-row">
+                            <i class="bi bi-telephone"></i>
+                            <div>
+                                <div class="k">Phone</div>
+                                <a href="tel:+919000000000">+91 90000 00000</a>
+                            </div>
+                        </div>
+                        <div class="contact-row">
+                            <i class="bi bi-envelope"></i>
+                            <div>
+                                <div class="k">Email</div>
+                                <a href="mailto:hello@malabarhardware.example.com">hello@<wbr>malabarhardware.example.com</a>
+                            </div>
+                        </div>
+                        <div class="contact-row">
+                            <i class="bi bi-clock"></i>
+                            <div>
+                                <div class="k">Open</div>
+                                <div class="v">Mon to Sat, 9am to 7pm</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="contact-note">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Sample project. Malabar Hardware Co. is a portfolio demo, not a real business. The
+                            address, phone number and email above are placeholders.</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
